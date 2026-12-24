@@ -55,6 +55,9 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
+      - name: Wait for Pages artifact registration
+        run: sleep 15
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
