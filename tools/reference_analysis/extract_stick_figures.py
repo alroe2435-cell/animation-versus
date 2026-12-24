@@ -7,7 +7,7 @@ joins nearby body parts, expands the mask slightly to retain dark outlines, and
 writes transparent character-only crops plus a review sheet.
 """
 from __future__ import annotations
-import csv, json
+import csv, json, os
 from pathlib import Path
 import cv2
 import numpy as np
@@ -88,7 +88,7 @@ for frame_path in sorted(FRAMES.glob("frame_*.png")):
         rows.append({
             "source_frame": frame_path.name,
             "frame_number": frame_no,
-            "time_seconds_approx": max(0, frame_no - 1),
+            "time_seconds_approx": round(float(os.getenv("START_SECONDS", "0")) + max(0, frame_no - 1) / float(os.getenv("SAMPLE_FPS", "1")), 3),
             "candidate_file": out_name,
             "color_class": color_name,
             "x": x, "y": y, "width": bw, "height": bh,
