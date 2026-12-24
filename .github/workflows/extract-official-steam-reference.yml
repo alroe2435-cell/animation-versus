@@ -58,7 +58,7 @@ jobs:
             else
               echo "No audio stream in $name; audio review skipped."
             fi
-            ffmpeg -hide_banner -loglevel error -pattern_type glob -i "$base/frames/*.jpg" -vf "scale=320:-1,tile=4x" -frames:v 1 "$base/contact-sheet.jpg"
+            ffmpeg -hide_banner -loglevel error -pattern_type glob -i "$base/frames/*.jpg" -vf "scale=320:-1,tile=4x4" -frames:v 1 "$base/contact-sheet.jpg"
             test -s "$base/contact-sheet.jpg"
           done
       - name: Record source provenance
@@ -67,9 +67,9 @@ jobs:
           Official Steam store page: https://store.steampowered.com/app/4624180/Animation_VERSUS/
           SteamDB metadata page: https://steamdb.info/app/4624180/
           Gameplay Trailer 1 (public Steam CDN HLS trailer):
-          https://video.fastly.steamstatic.com/store_trailers/4624180/737586928/6052410772f25c60dfdbb426495673425e5038fa/1781225613/microtrailer.mp4
+          https://video.fastly.steamstatic.com/store_trailers/4624180/737586928/6052410772f25c60dfdbb426495673425e5038fa/1781225613/hls_264_master.m3u8
           Animation VERSUS Teaser (public Steam CDN microtrailer):
-          https://video.fastly.steamstatic.com/store_trailers/4624180/239821567/0a3e9f30d585936f7ab5412544556661fccd8072/1781114101/microtrailer.mp4
+          https://video.fastly.steamstatic.com/store_trailers/4624180/239821567/0a3e9f30d585936f7ab5412544556661fccd8072/1781114101/hls_264_master.m3u8
           These are later public Steam promotional references, not assumed to be the same build shown in the 2025 source video.
           EOF
       - name: Upload extracted official reference material
