@@ -8,6 +8,7 @@ on:
       - "index.html"
       - ".github/workflows/analyze-reference.yml"
       - "tools/reference_analysis/**"
+      - "docs/**"
   workflow_dispatch:
 
 permissions:
