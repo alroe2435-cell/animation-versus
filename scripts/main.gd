@@ -329,13 +329,61 @@ func _toggle_pause() -> void:
 		game_state = "fight"
 
 func _draw() -> void:
-	var size := get_viewport_rect().size
-	draw_rect(Rect2(Vector2.ZERO, size), Color("#0b1422"))
-	draw_rect(Rect2(Vector2(0, size.y * 0.46), Vector2(size.x, size.y * 0.54)), Color("#182d3d"))
+	var viewport_size := get_viewport_rect().size
+	var sx := viewport_size.x / 1280.0
+	var sy := viewport_size.y / 720.0
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, sy))
+
+	# Reference-derived blue broadcast backdrop.
+	draw_rect(Rect2(0, 0, 1280, 720), Color("#07518c"))
+	for i in 18:
+		var x := -360.0 + float(i) * 112.0
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x, 0), Vector2(x + 42, 0), Vector2(x + 570, 720),
+			Vector2(x + 490, 720)
+		]), Color(0.10, 0.55, 0.91, 0.18 if i % 2 == 0 else 0.09))
+	draw_rect(Rect2(0, 0, 1280, 14), Color("#10253b"))
+	draw_rect(Rect2(0, 706, 1280, 14), Color("#10253b"))
+
+	# The source footage shows a framed, multi-level grey arena.
+	var arena := Rect2(248, 104, 784, 482)
+	draw_rect(arena.grow(9), Color("#101923"))
+	draw_rect(arena, Color("#b7b9bd"))
+	draw_rect(Rect2(258, 114, 764, 462), Color("#555a61"))
+	draw_rect(Rect2(270, 126, 740, 438), Color("#777b80"))
+	draw_rect(Rect2(270, 126, 740, 14), Color("#d8dadd"))
+	draw_rect(Rect2(270, 548, 740, 16), Color("#d8dadd"))
+	draw_rect(Rect2(270, 338, 740, 12), Color("#e0e1e3"))
+	# Upper and lower rooms, stair runs, and raised platforms.
+	draw_rect(Rect2(292, 154, 184, 164), Color("#898d92"))
+	draw_rect(Rect2(804, 154, 184, 164), Color("#898d92"))
+	draw_rect(Rect2(292, 366, 184, 164), Color("#898d92"))
+	draw_rect(Rect2(804, 366, 184, 164), Color("#898d92"))
 	for i in 10:
-		var x := float(i) * size.x / 9.0
-		draw_line(Vector2(x, size.y * 0.42), Vector2(x - 110.0, size.y), Color(0.35,0.55,0.68,0.13), 2.0)
-	draw_rect(Rect2(Vector2(0,FLOOR_Y),Vector2(size.x,size.y-FLOOR_Y)),Color("#111923"))
-	draw_rect(Rect2(Vector2(0,FLOOR_Y),Vector2(size.x,8)),Color("#52718a"))
+		var step_x := 500.0 + float(i) * 20.0
+		var step_y := 316.0 - float(i) * 16.0
+		draw_rect(Rect2(step_x, step_y, 22, 16), Color("#c9cbd0"))
+		draw_line(Vector2(step_x, step_y), Vector2(step_x + 22, step_y), Color("#f0f1f2"), 2)
+	for i in 10:
+		var step_x := 500.0 + float(i) * 20.0
+		var step_y := 526.0 - float(i) * 16.0
+		draw_rect(Rect2(step_x, step_y, 22, 16), Color("#c9cbd0"))
+	for x in [316.0, 964.0]:
+		draw_rect(Rect2(x, 166, 112, 12), Color("#c4c6ca"))
+		draw_rect(Rect2(x, 488, 112, 12), Color("#c4c6ca"))
+	# Dark broadcast footer with red and violet player status strips.
+	draw_rect(Rect2(0, 590, 1280, 116), Color("#090d16"))
+	draw_rect(Rect2(22, 612, 500, 54), Color("#6d1722"))
+	draw_rect(Rect2(758, 612, 500, 54), Color("#56175e"))
+	draw_rect(Rect2(22, 612, 500, 8), Color("#f0443e"))
+	draw_rect(Rect2(758, 612, 500, 8), Color("#d64ad7"))
+	draw_rect(Rect2(30, 628, 480, 22), Color("#a92831"))
+	draw_rect(Rect2(770, 628, 480, 22), Color("#8d2995"))
+	for i in 9:
+		var dot_x := 580.0 + float(i) * 15.0
+		draw_circle(Vector2(dot_x, 639), 4.0, Color("#f0d5e8"))
+	draw_string(ThemeDB.fallback_font, Vector2(600, 688), "1  -  0", HORIZONTAL_ALIGNMENT_CENTER, 80, 22, Color.WHITE)
+
 	for p in particles:
-		draw_circle(p.position,p.size,p.color)
+		draw_circle(Vector2(p.position.x, p.position.y), p.size, p.color)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
