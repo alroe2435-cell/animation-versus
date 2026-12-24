@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10131d"><title>Animation Versus — Web Prototype</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10131d;color:#f4f6ff}body{display:grid;place-items:center}.app{width:100%;height:100%;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 20%,#29334a,#10131d 68%)}header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;gap:10px}h1{font-size:clamp(16px,3vw,25px);margin:0;letter-spacing:.12em}button{border:1px solid #65718b;background:#222b3e;color:white;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}button:active{transform:translateY(1px)}.stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:8px}.arena{width:min(100%,1200px);height:100%;max-height:720px;position:relative;border:2px solid #56647e;border-radius:14px;overflow:hidden;background:linear-gradient(#18253a 0%,#29374c 65%,#414b5c 65%,#252b38 100%);box-shadow:0 20px 70px #0008}.arena:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 79px,#ffffff08 80px),linear-gradient(transparent 64%,#ffffff0a 65%,transparent 66%)}canvas{width:100%;height:100%;display:block;image-rendering:pixelated}.hud{position:absolute;inset:12px 14px auto;display:flex;justify-content:space-between;gap:16px;pointer-events:none}.fighterHud{width:38%;font-size:12px;text-shadow:0 2px 3px #000}.fighterHud.right{text-align:right}.bar{height:12px;background:#111a;border:1px solid #dbe4ff88;border-radius:20px;overflow:hidden;margin-top:5px}.fill{height:100%;width:100%;background:linear-gradient(90deg,#54df9a,#b6f66a);transition:width .12s}.right .fill{margin-left:auto;background:linear-gradient(90deg,#ffb34e,#ff5d73)}.centerText{position:absolute;top:15%;left:50%;transform:translateX(-50%);font-weight:900;letter-spacing:.18em;font-size:clamp(18px,4vw,34px);text-shadow:0 3px 8px #000;pointer-events:none}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#080c16c9;backdrop-filter:blur(5px);padding:18px}.panel{width:min(520px,95%);padding:26px;border:1px solid #7786a5;border-radius:18px;background:#171f30;box-shadow:0 20px 80px #0009;text-align:center}.panel h2{letter-spacing:.12em;margin:0 0 8px}.panel p{color:#b9c5dc;line-height:1.5}.choices{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}.sub{font-size:12px;color:#9ba9c2;margin-top:14px}.controls{display:flex;justify-content:space-between;gap:12px;padding:10px max(12px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));align-items:center}.pad{display:flex;gap:8px}.pad button{min-width:46px;min-height:46px;font-size:18px;touch-action:none}.hint{font-size:11px;color:#aab6ce;text-align:center}.hidden{display:none!important}@media(orientation:portrait){.arena{height:auto;aspect-ratio:9/12;max-height:100%}.stage{padding:4px}.controls{padding-top:4px}.hint{max-width:34%}header{padding:7px 10px}}@media(min-width:800px){.controls{justify-content:center}.hint{min-width:240px}}
+</style></head>
+<body><main class="app"><header><h1>ANIMATION VERSUS</h1><div><button id="pauseBtn">PAUSE</button> <button id="menuBtn">MENU</button></div></header>
+<section class="stage"><div class="arena"><canvas id="game" width="960" height="540"></canvas><div class="hud"><div class="fighterHud"><b>PLAYER 1</b><div class="bar"><div id="hp1" class="fill"></div></div></div><div class="fighterHud right"><b>PLAYER 2 / CPU</b><div class="bar"><div id="hp2" class="fill"></div></div></div></div><div class="centerText" id="round">ROUND 1</div>
+<div class="overlay" id="overlay"><div class="panel"><h2>ANIMATION VERSUS</h2><p>A frame-based 2D arena-fighting prototype. Choose a mode to start.</p><div class="choices"><button data-mode="cpu">VS CPU</button><button data-mode="local">LOCAL VS</button><button data-mode="story">STORY</button></div><p class="sub">Prototype build · Original placeholder fighters and effects</p></div></div></div></section>
+<footer class="controls"><div class="pad"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key="w">▲</button><button data-key="f">HIT</button></div><div class="hint">P1: A / D move · W jump · F attack<br>Controller: D-pad / left stick + A or X</div><div class="pad"><button data-key="j">HIT</button><button data-key="arrowup">▲</button><button data-key="arrowleft">◀</button><button data-key="arrowright">▶</button></div></footer></main>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
+const $=id=>document.getElementById(id),keys=new Set();let mode='cpu',running=false,paused=false,frame=0,round=1,shake=0;
+const ground=440;
+function fighter(x,color,face){return{x,y:ground,vx:0,vy:0,hp:100,color,face,attack:0,hit:0,walk:0,jump:false,stun:0,flash:0}}
+let p1=fighter(300,'#ff9d36',1),p2=fighter(660,'#45d68a',-1);
+function reset(){p1=fighter(300,'#ff9d36',1);p2=fighter(660,'#45d68a',-1);round=1;$('round').textContent='ROUND 1'}
+function keyDown(k){keys.add(k.toLowerCase())}function keyUp(k){keys.delete(k.toLowerCase())}
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup',' '].includes(k))e.preventDefault();keyDown(k);if(k==='f'||k==='j')attack(k==='f'?p1:p2)});
+addEventListener('keyup',e=>keyUp(e.key));
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keyDown(k);if(k==='f'||k==='j')attack(k==='f'?p1:p2)});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>keyUp(k)))});
+function attack(p){if(!running||paused||p.attack>0||p.stun>0)return;p.attack=17;p.flash=7}
+function move(p,left,right,jump){if(p.stun>0){p.stun--;p.vx*=.86;return}let dir=(keys.has(left)?-1:0)+(keys.has(right)?1:0);p.vx=dir*3.6;if(dir)p.face=dir;if(keys.has(jump)&&!p.jump){p.vy=-10.5;p.jump=true}p.x+=p.vx;p.y+=p.vy;p.vy+=.48;if(p.y>=ground){p.y=ground;p.vy=0;p.jump=false}p.x=Math.max(55,Math.min(905,p.x));if(p.attack>0)p.attack--;if(p.hit>0)p.hit--;if(p.flash>0)p.flash--;p.walk+=Math.abs(p.vx)*.08}
+function cpu(){if(mode!=='cpu'&&mode!=='story')return;let d=p1.x-p2.x;p2.face=d>0?1:-1;if(Math.abs(d)>100){p2.vx=Math.sign(d)*2.3;p2.x+=p2.vx}else{p2.vx=0;if(frame%55===0)attack(p2)}if(p2.attack>0)p2.attack--;if(p2.stun>0)p2.stun--;p2.y+=p2.vy;p2.vy+=.48;if(p2.y>=ground){p2.y=ground;p2.vy=0;p2.jump=false}}
+function collision(a,b){if(a.attack>8&&a.attack<15&&Math.abs(a.x-b.x)<95&&Math.abs(a.y-b.y)<65&&b.hit===0){b.hp=Math.max(0,b.hp-8);b.hit=18;b.stun=12;b.vx=a.face*7;b.vy=-3;shake=7}}
+function drawFighter(p){let x=Math.round(p.x),y=Math.round(p.y),step=Math.sin(p.walk)*5,lean=p.attack>8&&p.attack<15?8:0;ctx.save();ctx.translate(x,y);ctx.scale(p.face,1);ctx.lineCap='round';ctx.lineJoin='round';let c=p.flash?'#fff':p.color;ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=13;
+ctx.beginPath();ctx.arc(0,-72,17,0,Math.PI*2);ctx.fill();
+ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(0,-54);ctx.lineTo(lean,-20);ctx.stroke();
+ctx.beginPath();ctx.moveTo(lean,-42);ctx.lineTo(27+(p.attack?24:0),-34);ctx.stroke();
+ctx.beginPath();ctx.moveTo(lean,-42);ctx.lineTo(-24,-27);ctx.stroke();
+ctx.beginPath();ctx.moveTo(lean,-20);ctx.lineTo(-17+step,-2);ctx.stroke();
+ctx.beginPath();ctx.moveTo(lean,-20);ctx.lineTo(20-step,-2);ctx.stroke();
+if(p.attack>5){ctx.strokeStyle='#fff0a6';ctx.lineWidth=7;ctx.beginPath();ctx.arc(48,-40,38,-.9,.7);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(48,-40,49,-.9,.55);ctx.stroke()}
+ctx.restore()}
+function draw(){ctx.clearRect(0,0,960,540);let sx=shake?(Math.random()-.5)*shake:0;shake=Math.max(0,shake-.6);ctx.save();ctx.translate(sx,0);
+ctx.fillStyle='#dce8ff';for(let i=0;i<24;i++){let x=(i*83+frame*.12)%960;ctx.globalAlpha=.22;ctx.fillRect(x,80+(i*37)%210,2,2)}ctx.globalAlpha=1;
+ctx.fillStyle='#657286';ctx.fillRect(0,ground+2,960,100);ctx.fillStyle='#8b9bb2';ctx.fillRect(0,ground,960,5);for(let i=0;i<960;i+=48){ctx.fillStyle='#ffffff12';ctx.fillRect(i,ground+15,1,85)}
+drawFighter(p1);drawFighter(p2);ctx.restore();
+$('hp1').style.width=p1.hp+'%';$('hp2').style.width=p2.hp+'%';
+if(running&&(p1.hp<=0||p2.hp<=0)){running=false;$('overlay').classList.remove('hidden');$('overlay').querySelector('h2').textContent=p1.hp<=0?'PLAYER 2 WINS':'PLAYER 1 WINS';$('overlay').querySelector('p').textContent='Round complete. Choose a mode to fight again.'}
+}
+function tick(){frame++;if(running&&!paused){move(p1,'a','d','w');if(mode==='local')move(p2,'arrowleft','arrowright','arrowup');else cpu();collision(p1,p2);collision(p2,p1)}draw();requestAnimationFrame(tick)}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;reset();running=true;paused=false;$('overlay').classList.add('hidden');$('round').textContent=mode==='story'?'STORY · CHAPTER 1':'ROUND 1'});
+$('pauseBtn').onclick=()=>{if(running){paused=!paused;$('pauseBtn').textContent=paused?'RESUME':'PAUSE'}};
+$('menuBtn').onclick=()=>{running=false;$('overlay').classList.remove('hidden');$('overlay').querySelector('h2').textContent='ANIMATION VERSUS'};
+addEventListener('gamepadconnected',()=>{});function pads(){for(const gp of navigator.getGamepads?navigator.getGamepads():[]){if(!gp)continue;if(gp.index===0){if(gp.axes[0]<-.25)keyDown('a');else keyUp('a');if(gp.axes[0]>.25)keyDown('d');else keyUp('d');if(gp.buttons[0]?.pressed)attack(p1);if(gp.buttons[12]?.pressed)keyDown('w');else keyUp('w')}}requestAnimationFrame(pads)}
+tick();pads();
+})();
+</script></body></html>
