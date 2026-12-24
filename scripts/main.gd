@@ -5,17 +5,17 @@ const GRAVITY := 1900.0
 const MOVE_SPEED := 430.0
 const JUMP_SPEED := -790.0
 const FIGHTERS := [
-	{"name":"RED","file":"1206582.webp","color":Color("#f14b4b")},
-	{"name":"YELLOW","file":"1206577.webp","color":Color("#f3d64e")},
-	{"name":"GREEN","file":"1206578.webp","color":Color("#65d85c")},
-	{"name":"BLUE","file":"1206579.webp","color":Color("#39bfff")},
-	{"name":"PURPLE","file":"1206580.webp","color":Color("#b45de0")},
-	{"name":"EMBER","file":"1206581.webp","color":Color("#ff8a3d")},
-	{"name":"CRIMSON","file":"1206575.webp","color":Color("#ef4545")},
-	{"name":"OUTLINE","file":"1206583.webp","color":Color("#d4d8df")},
-	{"name":"KING","file":"1206584.webp","color":Color("#e59b36")},
-	{"name":"MAGENTA","file":"1206585.webp","color":Color("#e84abf")},
-	{"name":"WHITE","file":"1206586.webp","color":Color("#ddd8c8")}
+	{"name":"RED","file":"1206582.webp","color":"#f14b4b"},
+	{"name":"YELLOW","file":"1206577.webp","color":"#f3d64e"},
+	{"name":"GREEN","file":"1206578.webp","color":"#65d85c"},
+	{"name":"BLUE","file":"1206579.webp","color":"#39bfff"},
+	{"name":"PURPLE","file":"1206580.webp","color":"#b45de0"},
+	{"name":"EMBER","file":"1206581.webp","color":"#ff8a3d"},
+	{"name":"CRIMSON","file":"1206575.webp","color":"#ef4545"},
+	{"name":"OUTLINE","file":"1206583.webp","color":"#d4d8df"},
+	{"name":"KING","file":"1206584.webp","color":"#e59b36"},
+	{"name":"MAGENTA","file":"1206585.webp","color":"#e84abf"},
+	{"name":"WHITE","file":"1206586.webp","color":"#ddd8c8"}
 ]
 var textures: Array[Texture2D] = []
 var fighters: Array[Dictionary] = []
@@ -229,18 +229,20 @@ func _update_fighter(f: Dictionary, delta: float) -> void:
 	var jump := KEY_W if p1 else KEY_UP
 	var attack := KEY_F if p1 else KEY_ENTER
 	var direction := 0.0
-	if f.stun <= 0.0:
+	var is_cpu := f.player == 2 and mode != "local"
+	if f.stun <= 0.0 and not is_cpu:
 		if Input.is_key_pressed(left) or (p1 and touch_left):
 			direction -= 1.0
 		if Input.is_key_pressed(right) or (p1 and touch_right):
 			direction += 1.0
-		f.vx = direction * MOVE_SPEED
-		if direction != 0.0:
+		if not is_cpu:
+			f.vx = direction * MOVE_SPEED
+		if direction != 0.0 and not is_cpu:
 			f.facing = int(signf(direction))
-		if (Input.is_key_pressed(jump) or (p1 and touch_jump)) and f.grounded:
+		if not is_cpu and (Input.is_key_pressed(jump) or (p1 and touch_jump)) and f.grounded:
 			f.vy = JUMP_SPEED
 			f.grounded = false
-		if Input.is_key_pressed(attack) or (p1 and touch_attack):
+		if not is_cpu and (Input.is_key_pressed(attack) or (p1 and touch_attack)):
 			_try_attack(f)
 	else:
 		f.stun -= delta
@@ -279,7 +281,7 @@ func _try_attack(f: Dictionary) -> void:
 	if f.cooldown <= 0.0 and f.stun <= 0.0:
 		f.attack = 0.24
 		f.cooldown = 0.62
-		_spawn_burst(Vector2(f.x + f.facing * 65.0, f.y - 135.0), FIGHTERS[f.index].color, 5)
+		_spawn_burst(Vector2(f.x + f.facing * 65.0, f.y - 135.0), Color(FIGHTERS[f.index].color), 5)
 
 func _resolve_hit(a: Dictionary, b: Dictionary) -> void:
 	if a.attack <= 0.0 or a.attack > 0.19 or b.hit_flash > 0.0:
