@@ -68,7 +68,8 @@ jobs:
         run: |
           export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
           mkdir -p build
-          tools/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-release "Android" build/AnimationVersus-Android.apk
+          set -o pipefail
+          tools/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path . --export-release "Android" build/AnimationVersus-Android.apk 2>&1 | tee godot-export.log
           test -s build/AnimationVersus-Android.apk
 
       - name: Verify ARMv7 and ARM64 native libraries
