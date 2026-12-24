@@ -24,9 +24,9 @@ PALETTE = [
     ("green", 38, 88), ("cyan", 88, 102), ("blue", 102, 132),
     ("purple", 132, 160), ("magenta", 160, 179),
 ]
-MIN_AREA = 250
+MIN_AREA = 500
 MAX_AREA = 9000
-EDGE_KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+EDGE_KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
 rows = []
 thumbs = []
 
@@ -44,16 +44,15 @@ for frame_path in sorted(FRAMES.glob("frame_*.png")):
     for color_name, hue_lo, hue_hi in PALETTE:
         core = cv2.inRange(hsv, np.array([hue_lo, 165, 95]), np.array([hue_hi, 255, 255]))
         core = cv2.bitwise_and(core, roi)
-        core = cv2.morphologyEx(core, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
         count, labels, stats, _ = cv2.connectedComponentsWithStats(core, 8)
         for label in range(1, count):
             x, y, bw, bh, area = map(int, stats[label])
             if area < MIN_AREA or area > MAX_AREA:
                 continue
-            if bw < 12 or bh < 30 or bw > 110 or bh > int(h * 0.24):
+            if bw < 12 or bh < 55 or bw > 190 or bh > int(h * 0.24):
                 continue
             ratio = bw / max(bh, 1)
-            if ratio < 0.10 or ratio > 1.65:
+            if ratio < 0.10 or ratio > 1.80:
                 continue
             if y < int(h * 0.40) or y + bh > int(h * 0.78):
                 continue
