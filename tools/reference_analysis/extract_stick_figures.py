@@ -2,7 +2,7 @@
 """Extract only saturated stick-figure character silhouettes from gameplay frames.
 
 This deliberately does not run generic whole-frame background removal. It finds
-small, saturated character-color components in the central gameplay viewport,
+saturated character-color components spanning the full playable height in the gameplay viewport, excluding commentator panels and HUD,
 joins nearby body parts, expands the mask slightly to retain dark outlines, and
 writes transparent character-only crops plus a review sheet.
 """
@@ -38,7 +38,7 @@ for frame_path in sorted(FRAMES.glob("frame_*.png")):
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
     # Exclude commentator panels, player portrait icons, and bottom HUD.
     roi = np.zeros((h, w), dtype=np.uint8)
-    roi[int(h * 0.40):int(h * 0.78), int(w * 0.06):int(w * 0.94)] = 255
+    roi[int(h * 0.22):int(h * 0.78), int(w * 0.13):int(w * 0.88)] = 255
 
     frame_candidates = []
     for color_name, hue_lo, hue_hi in PALETTE:
@@ -54,7 +54,7 @@ for frame_path in sorted(FRAMES.glob("frame_*.png")):
             ratio = bw / max(bh, 1)
             if ratio < 0.10 or ratio > 1.80:
                 continue
-            if y < int(h * 0.40) or y + bh > int(h * 0.78):
+            if y < int(h * 0.22) or y + bh > int(h * 0.78):
                 continue
 
             # Keep only the actual saturated player pixels in this component,
