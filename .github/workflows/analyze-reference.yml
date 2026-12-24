@@ -65,7 +65,7 @@ jobs:
         env:
           SAMPLE_FPS: ${{ inputs.sample_fps || '1' }}
           MAX_FRAMES: ${{ inputs.max_frames || '180' }}
-          REMOVE_BACKGROUND: ${{ inputs.remove_background == false && 'false' || 'true' }}
+          REMOVE_BACKGROUND: ${{ github.event_name != 'workflow_dispatch' || inputs.remove_background }}
         run: |
           mkdir -p output/frames output/transparent
           ffmpeg -hide_banner -loglevel error -i work/reference/reference.webm -vf "fps=${SAMPLE_FPS}" -frames:v "${MAX_FRAMES}" output/frames/frame_%05d.png
