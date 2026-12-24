@@ -4,12 +4,22 @@ name: Extract Actual Animation VERSUS Characters
 on:
   workflow_dispatch:
     inputs:
+      start_seconds:
+        description: "Start time in seconds (use 0 for the beginning)"
+        required: true
+        default: "0"
+        type: string
+      end_seconds:
+        description: "End time in seconds (1204 is the end of the reference)"
+        required: true
+        default: "1204"
+        type: string
       sample_fps:
-        description: "Sample rate across the complete 20-minute reference"
+        description: "Frames per second; use 8-12 for focused animation sequences"
         required: true
         default: "1"
         type: choice
-        options: ["1", "2"]
+        options: ["1", "2", "4", "8", "12"]
   push:
     branches: [main]
     paths:
@@ -44,13 +54,32 @@ jobs:
           test -s work/reference/reference.webm
           ffprobe -v error -show_entries format=duration,size:stream=width,height,r_frame_rate -of json work/reference/reference.webm > output/source-metadata.json
           sha256sum work/reference/reference.webm > output/source-sha256.txt
-      - name: Sample gameplay across the entire video
+      - name: Sample selected reference time range
         env:
           SAMPLE_FPS: ${{ inputs.sample_fps || '1' }}
+          START_SECONDS: ${{ inputs.start_seconds || '0' }}
+          END_SECONDS: ${{ inputs.end_seconds || '1204' }}
         run: |
-          ffmpeg -hide_banner -loglevel error -i work/reference/reference.webm -vf "fps=${SAMPLE_FPS}" output/frames/frame_%05d.png
+          python - <<'PY'
+          import os
+          start = float(os.environ["START_SECONDS"])
+          end = float(os.environ["END_SECONDS"])
+          if start < 0 or end <= start or end > 1205:
+              raise SystemExit("Invalid time range: require 0 <= start < end <= 1205 seconds")
+          print(f"Sampling {start:.2f}s to {end:.2f}s at {os.environ['SAMPLE_FPS']} fps")
+          PY
+          DURATION=$(python -c 'import os; print(float(os.environ["END_SECONDS"])-float(os.environ["START_SECONDS"]))')
+          ffmpeg -hide_banner -loglevel error -ss "$START_SECONDS" -i work/reference/reference.webm -t "$DURATION" -vf "fps=${SAMPLE_FPS}" output/frames/frame_%05d.png
           echo "Sampled frames: $(find output/frames -name 'frame_*.png' | wc -l)"
+      - name: Catalog full frames, HUD and background references
+        env:
+          SAMPLE_FPS: ${{ inputs.sample_fps || '1' }}
+          START_SECONDS: ${{ inputs.start_seconds || '0' }}
+        run: python tools/reference_analysis/catalog_reference_assets.py
       - name: Extract colored character silhouettes only
+        env:
+          SAMPLE_FPS: ${{ inputs.sample_fps || '1' }}
+          START_SECONDS: ${{ inputs.start_seconds || '0' }}
         run: python tools/reference_analysis/extract_stick_figures.py
       - name: Upload transparent character candidates and review sheets
         uses: actions/upload-artifact@v4
@@ -61,6 +90,9 @@ jobs:
             output/character-candidates.csv
             output/character-extraction-summary.json
             output/character-review-*.jpg
+            output/full-frame-review-*.jpg
+            output/top-hud-review-*.jpg
+            output/bottom-hud-review-*.jpg
             output/source-metadata.json
             output/source-sha256.txt
           if-no-files-found: error
