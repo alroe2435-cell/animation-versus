@@ -1,0 +1,340 @@
+extends Node2D
+
+const FLOOR_Y := 590.0
+const GRAVITY := 1900.0
+const MOVE_SPEED := 430.0
+const JUMP_SPEED := -790.0
+const FIGHTERS := [
+	{"name":"RED","file":"1206582.webp","color":Color("#f14b4b")},
+	{"name":"YELLOW","file":"1206577.webp","color":Color("#f3d64e")},
+	{"name":"GREEN","file":"1206578.webp","color":Color("#65d85c")},
+	{"name":"BLUE","file":"1206579.webp","color":Color("#39bfff")},
+	{"name":"PURPLE","file":"1206580.webp","color":Color("#b45de0")},
+	{"name":"EMBER","file":"1206581.webp","color":Color("#ff8a3d")},
+	{"name":"CRIMSON","file":"1206575.webp","color":Color("#ef4545")},
+	{"name":"OUTLINE","file":"1206583.webp","color":Color("#d4d8df")},
+	{"name":"KING","file":"1206584.webp","color":Color("#e59b36")},
+	{"name":"MAGENTA","file":"1206585.webp","color":Color("#e84abf")},
+	{"name":"WHITE","file":"1206586.webp","color":Color("#ddd8c8")}
+]
+var textures: Array[Texture2D] = []
+var fighters: Array[Dictionary] = []
+var selected_one := 0
+var selected_two := 2
+var mode := "cpu"
+var game_state := "menu"
+var elapsed := 0.0
+var particles: Array[Dictionary] = []
+var menu_layer: Control
+var fight_layer: Control
+var roster_grid: GridContainer
+var health_one: ProgressBar
+var health_two: ProgressBar
+var timer_label: Label
+var status_label: Label
+var pick_one_label: Label
+var pick_two_label: Label
+var touch_left := false
+var touch_right := false
+var touch_jump := false
+var touch_attack := false
+
+func _ready() -> void:
+	for data in FIGHTERS:
+		textures.append(load("res://assets/characters/" + data.file))
+	_build_ui()
+	_show_menu()
+
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(root)
+	var hud := HBoxContainer.new()
+	hud.anchor_left = 0.02
+	hud.anchor_right = 0.98
+	hud.anchor_top = 0.02
+	hud.anchor_bottom = 0.12
+	root.add_child(hud)
+	health_one = _make_health_bar()
+	hud.add_child(health_one)
+	timer_label = Label.new()
+	timer_label.text = "ROUND 01   00:00"
+	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	timer_label.custom_minimum_size.x = 220
+	timer_label.add_theme_font_size_override("font_size", 22)
+	hud.add_child(timer_label)
+	health_two = _make_health_bar()
+	hud.add_child(health_two)
+	fight_layer = Control.new()
+	fight_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(fight_layer)
+	var touch_row := HBoxContainer.new()
+	touch_row.anchor_left = 0.02
+	touch_row.anchor_right = 0.98
+	touch_row.anchor_top = 0.84
+	touch_row.anchor_bottom = 0.98
+	touch_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	fight_layer.add_child(touch_row)
+	for spec in [["◀", "left"], ["▶", "right"], ["JUMP", "jump"], ["ATTACK", "attack"]]:
+		var button := Button.new()
+		button.text = spec[0]
+		button.custom_minimum_size = Vector2(115, 62)
+		button.button_down.connect(_touch_press.bind(spec[1]))
+		button.button_up.connect(_touch_release.bind(spec[1]))
+		touch_row.add_child(button)
+	menu_layer = PanelContainer.new()
+	menu_layer.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	menu_layer.position = Vector2(-420, -300)
+	menu_layer.size = Vector2(840, 600)
+	root.add_child(menu_layer)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	menu_layer.add_child(box)
+	var title := Label.new()
+	title.text = "ANIMATION VERSUS"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 48)
+	box.add_child(title)
+	var modes := HBoxContainer.new()
+	box.add_child(modes)
+	for spec in [["VS CPU", "cpu"], ["2 PLAYER", "local"], ["TRAINING", "training"]]:
+		var button := Button.new()
+		button.text = spec[0]
+		button.pressed.connect(_set_mode.bind(spec[1]))
+		modes.add_child(button)
+	roster_grid = GridContainer.new()
+	roster_grid.columns = 6
+	box.add_child(roster_grid)
+	pick_one_label = Label.new()
+	box.add_child(pick_one_label)
+	pick_two_label = Label.new()
+	box.add_child(pick_two_label)
+	status_label = Label.new()
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(status_label)
+	var start := Button.new()
+	start.text = "START BATTLE"
+	start.custom_minimum_size.y = 52
+	start.pressed.connect(_start_fight)
+	box.add_child(start)
+	var back := Button.new()
+	back.text = "FIGHTER SELECT"
+	back.anchor_left = 0.02
+	back.anchor_top = 0.14
+	back.offset_right = 200
+	back.offset_bottom = 46
+	back.pressed.connect(_show_menu)
+	root.add_child(back)
+	var pause := Button.new()
+	pause.text = "PAUSE / RESUME"
+	pause.anchor_left = 0.82
+	pause.anchor_top = 0.14
+	pause.offset_right = 230
+	pause.offset_bottom = 46
+	pause.pressed.connect(_toggle_pause)
+	root.add_child(pause)
+	_refresh_roster()
+
+func _make_health_bar() -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(0, 26)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.max_value = 100
+	bar.value = 100
+	bar.show_percentage = false
+	return bar
+
+func _set_mode(value: String) -> void:
+	mode = value
+
+func _refresh_roster() -> void:
+	for child in roster_grid.get_children():
+		child.queue_free()
+	for i in FIGHTERS.size():
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(108, 96)
+		button.text = FIGHTERS[i].name
+		button.icon = textures[i]
+		button.expand_icon = true
+		button.pressed.connect(_select_fighter.bind(i))
+		roster_grid.add_child(button)
+	pick_one_label.text = "PLAYER 1: " + FIGHTERS[selected_one].name
+	pick_two_label.text = "PLAYER 2: " + FIGHTERS[selected_two].name
+
+func _select_fighter(index: int) -> void:
+	if index == selected_one:
+		selected_two = index
+	else:
+		selected_one = index
+	_refresh_roster()
+
+func _show_menu() -> void:
+	game_state = "menu"
+	menu_layer.visible = true
+	fight_layer.visible = false
+	_refresh_roster()
+
+func _start_fight() -> void:
+	for f in fighters:
+		f.sprite.queue_free()
+	fighters.clear()
+	fighters.append(_create_fighter(selected_one, 360.0, 1, 1))
+	fighters.append(_create_fighter(selected_two, 920.0, -1, 2))
+	elapsed = 0.0
+	particles.clear()
+	game_state = "fight"
+	menu_layer.visible = false
+	fight_layer.visible = true
+	status_label.text = ""
+
+func _create_fighter(index: int, x: float, facing: int, player: int) -> Dictionary:
+	var sprite := Sprite2D.new()
+	sprite.texture = textures[index]
+	var tex_size := textures[index].get_size()
+	var factor := minf(270.0 / maxf(tex_size.y, 1.0), 210.0 / maxf(tex_size.x, 1.0))
+	sprite.scale = Vector2.ONE * factor
+	add_child(sprite)
+	return {"index":index,"sprite":sprite,"x":x,"y":FLOOR_Y,"vx":0.0,"vy":0.0,
+		"facing":facing,"hp":100.0,"player":player,"grounded":true,
+		"attack":0.0,"cooldown":0.0,"stun":0.0,"hit_flash":0.0,"walk":0.0}
+
+func _physics_process(delta: float) -> void:
+	if game_state != "fight":
+		return
+	elapsed += delta
+	_update_fighter(fighters[0], delta)
+	if mode == "local":
+		_update_fighter(fighters[1], delta)
+	else:
+		_update_cpu(fighters[1], delta)
+	_resolve_hit(fighters[0], fighters[1])
+	_resolve_hit(fighters[1], fighters[0])
+	_update_particles(delta)
+	health_one.value = fighters[0].hp
+	health_two.value = fighters[1].hp
+	timer_label.text = "ROUND 01   %02d:%02d" % [int(elapsed) / 60, int(elapsed) % 60]
+	if fighters[0].hp <= 0.0 or fighters[1].hp <= 0.0:
+		game_state = "result"
+		status_label.text = (FIGHTERS[fighters[0].index].name if fighters[1].hp <= 0.0 else FIGHTERS[fighters[1].index].name) + " WINS — PRESS START TO REMATCH"
+		menu_layer.visible = true
+		fight_layer.visible = false
+	queue_redraw()
+
+func _update_fighter(f: Dictionary, delta: float) -> void:
+	var p1: bool = f.player == 1
+	var left := KEY_A if p1 else KEY_LEFT
+	var right := KEY_D if p1 else KEY_RIGHT
+	var jump := KEY_W if p1 else KEY_UP
+	var attack := KEY_F if p1 else KEY_ENTER
+	var direction := 0.0
+	if f.stun <= 0.0:
+		if Input.is_key_pressed(left) or (p1 and touch_left):
+			direction -= 1.0
+		if Input.is_key_pressed(right) or (p1 and touch_right):
+			direction += 1.0
+		f.vx = direction * MOVE_SPEED
+		if direction != 0.0:
+			f.facing = int(signf(direction))
+		if (Input.is_key_pressed(jump) or (p1 and touch_jump)) and f.grounded:
+			f.vy = JUMP_SPEED
+			f.grounded = false
+		if Input.is_key_pressed(attack) or (p1 and touch_attack):
+			_try_attack(f)
+	else:
+		f.stun -= delta
+		f.vx = move_toward(f.vx, 0.0, 900.0 * delta)
+	f.x += f.vx * delta
+	f.y += f.vy * delta
+	f.vy += GRAVITY * delta
+	if f.y >= FLOOR_Y:
+		f.y = FLOOR_Y
+		f.vy = 0.0
+		f.grounded = true
+	else:
+		f.grounded = false
+	f.x = clampf(f.x, 75.0, 1205.0)
+	f.cooldown = maxf(0.0, f.cooldown - delta)
+	f.attack = maxf(0.0, f.attack - delta)
+	f.hit_flash = maxf(0.0, f.hit_flash - delta)
+	f.walk += absf(f.vx) * delta * 0.02
+	f.sprite.position = Vector2(f.x, f.y - 135.0 + (sin(f.walk) * 3.0 if f.grounded else 0.0))
+	f.sprite.flip_h = f.facing < 0
+	f.sprite.modulate = Color(1, 0.55, 0.55) if f.hit_flash > 0.0 else Color.WHITE
+
+func _update_cpu(cpu: Dictionary, delta: float) -> void:
+	var target: Dictionary = fighters[0]
+	var distance: float = target.x - cpu.x
+	cpu.facing = 1 if distance > 0.0 else -1
+	if cpu.stun <= 0.0:
+		if absf(distance) > 145.0:
+			cpu.vx = cpu.facing * MOVE_SPEED * 0.72
+		else:
+			cpu.vx = 0.0
+			_try_attack(cpu)
+	_update_fighter(cpu, delta)
+
+func _try_attack(f: Dictionary) -> void:
+	if f.cooldown <= 0.0 and f.stun <= 0.0:
+		f.attack = 0.24
+		f.cooldown = 0.62
+		_spawn_burst(Vector2(f.x + f.facing * 65.0, f.y - 135.0), FIGHTERS[f.index].color, 5)
+
+func _resolve_hit(a: Dictionary, b: Dictionary) -> void:
+	if a.attack <= 0.0 or a.attack > 0.19 or b.hit_flash > 0.0:
+		return
+	if absf(a.x - b.x) < 150.0 and absf(a.y - b.y) < 125.0:
+		if mode != "training":
+			b.hp = maxf(0.0, b.hp - 9.0)
+		b.hit_flash = 0.24
+		b.stun = 0.20
+		b.vx = a.facing * 760.0
+		b.vy = -420.0
+		_spawn_burst(Vector2((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 - 130.0), Color.WHITE, 16)
+
+func _spawn_burst(origin: Vector2, tint: Color, count: int) -> void:
+	for i in count:
+		var angle := randf() * TAU
+		var speed := randf_range(80.0, 400.0)
+		particles.append({"position":origin,"velocity":Vector2.RIGHT.rotated(angle) * speed,
+			"life":randf_range(0.15,0.4),"color":tint,"size":randf_range(3.0,8.0)})
+
+func _update_particles(delta: float) -> void:
+	for p in particles:
+		p.life -= delta
+		p.position += p.velocity * delta
+		p.velocity.y += 500.0 * delta
+	particles = particles.filter(func(p): return p.life > 0.0)
+
+func _touch_press(control: String) -> void:
+	match control:
+		"left": touch_left = true
+		"right": touch_right = true
+		"jump": touch_jump = true
+		"attack": touch_attack = true
+
+func _touch_release(control: String) -> void:
+	match control:
+		"left": touch_left = false
+		"right": touch_right = false
+		"jump": touch_jump = false
+		"attack": touch_attack = false
+
+func _toggle_pause() -> void:
+	if game_state == "fight":
+		game_state = "paused"
+	elif game_state == "paused":
+		game_state = "fight"
+
+func _draw() -> void:
+	var size := get_viewport_rect().size
+	draw_rect(Rect2(Vector2.ZERO, size), Color("#0b1422"))
+	draw_rect(Rect2(Vector2(0, size.y * 0.46), Vector2(size.x, size.y * 0.54)), Color("#182d3d"))
+	for i in 10:
+		var x := float(i) * size.x / 9.0
+		draw_line(Vector2(x, size.y * 0.42), Vector2(x - 110.0, size.y), Color(0.35,0.55,0.68,0.13), 2.0)
+	draw_rect(Rect2(Vector2(0,FLOOR_Y),Vector2(size.x,size.y-FLOOR_Y)),Color("#111923"))
+	draw_rect(Rect2(Vector2(0,FLOOR_Y),Vector2(size.x,8)),Color("#52718a"))
+	for p in particles:
+		draw_circle(p.position,p.size,p.color)
