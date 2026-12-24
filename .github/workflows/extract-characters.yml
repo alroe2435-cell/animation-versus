@@ -1,4 +1,5 @@
 name: Extract Actual Animation VERSUS Characters
+# Character-only cutouts; no generic full-frame background removal.
 
 on:
   workflow_dispatch:
