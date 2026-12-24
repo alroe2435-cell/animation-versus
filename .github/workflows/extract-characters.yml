@@ -1,5 +1,5 @@
 name: Extract Actual Animation VERSUS Characters
-# Character-only cutouts; no generic full-frame background removal.
+# Character-only cutouts; preserve complete connected player-color silhouettes.
 
 on:
   workflow_dispatch:
