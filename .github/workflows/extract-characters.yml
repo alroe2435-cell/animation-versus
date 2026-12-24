@@ -25,6 +25,7 @@ on:
     paths:
       - ".github/workflows/extract-characters.yml"
       - "tools/reference_analysis/extract_stick_figures.py"
+      - "tools/reference_analysis/catalog_reference_assets.py"
 
 permissions:
   contents: read
