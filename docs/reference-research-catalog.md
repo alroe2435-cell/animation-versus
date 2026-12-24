@@ -1,0 +1,58 @@
+# Animation VERSUS — Reference Research Catalog
+
+Purpose: keep evidence for the recreation separate from assumptions. The 2025 reveal build and later public Steam-era material are different snapshots; do not merge them into one imagined version.
+
+## Reference identity and version separation
+
+| ID | Snapshot | Source | Use |
+|---|---|---|---|
+| R-001 | March 2025 reveal build | https://youtu.be/13kxMqp9PTg | Primary target for the existing recreation. Preserve its menu, HUD, stages, proportions, and match flow as a distinct snapshot. |
+| R-002 | March 2025 public demo coverage | https://www.fgcast.com/2025/03/animationversuslaunches/ | Independent gameplay coverage and additional demo footage. Recorded March 25, 2025; published March 26, 2025. |
+| R-003 | July 2025 Open Sauce developer build | https://www.youtube.com/watch?v=VxV36lfMB_8 | Later development snapshot; useful for controls, movement, combat and developer-build changes. |
+| R-004 | April 2025 roster reveal | https://www.youtube.com/watch?v=8sQG_zRjntc | Character roster and identity reference; not proof that every character appeared in R-001. |
+| R-005 | June 2026 official Steam gameplay trailer | https://store.steampowered.com/app/4624180/Animation_VERSUS/ | Later public Steam snapshot. SteamDB records the official trailer and public CDN media. |
+| R-006 | June 2026 official teaser | https://store.steampowered.com/app/4624180/Animation_VERSUS/ | Later promotional visual reference; keep separate from R-001. |
+| R-007 | June 2026 The Dark Lord showcase | https://www.youtube.com/watch?v=at9QPDOKMjk | Later character/moveset reference. |
+| R-008 | February 2026 lead developer interview | https://www.youtube.com/watch?v=8ubj6D7HOPk | Developer statements about character creation and development process. |
+| R-009 | Official Steam product description | https://store.steampowered.com/app/4624180/Animation_VERSUS/ | Confirms advertised game modes and high-level feature targets; does not prove they existed in the 2025 reveal build. |
+| R-010 | Kickstarter campaign and updates | https://www.kickstarter.com/projects/animationversus/animation-versus | Official project updates and development timeline. |
+| R-011 | Lead developer portfolio | https://bymuno.com/ | Public art, pixel-art, animation and UI portfolio; process reference, not a source of game assets. |
+
+## Related public work by the lead developer
+
+Muno's Rivals of Aether Yellow workshop item:
+- https://steamcommunity.com/sharedfiles/filedetails/?id=3080756517
+- Public page describes Yellow from Animator vs. Animation and a moveset based on Animation vs. Minecraft.
+- The page reports an 11.652 MB workshop item and credits Muno.
+- This is a predecessor/related mod, not the Animation VERSUS game itself. Do not substitute its assets or mechanics for R-001 without direct visual confirmation and appropriate permissions.
+
+Public Chosen One Rivals workshop reference:
+- https://steamcommunity.com/sharedfiles/filedetails/?id=3415083175
+- Describes a fire stance, hover movement, thundercloud stage control and lightning attacks.
+- Created by RuberCuber, not the Animation VERSUS developer. Treat as a community reference only, never as official game content.
+
+## Existing repository-owned reference extraction
+
+- Original 2025 video source: https://github.com/alroe2435-cell/animation-versus/releases/download/Fun/Our.NEW.GAME.EXCLUSIVE.FIRST.LOOK.Animation.VERSUS.13kxMqp9PTg.webm
+- Existing extraction workflow: `.github/workflows/extract-reference-media.yml`
+- Official Steam extraction workflow: `.github/workflows/extract-official-steam-reference.yml`
+- Artifacts are temporary research outputs. Keep source URLs, extraction settings, metadata and SHA-256 records with each analysis.
+- Do not commit extracted copyrighted video/audio or claim they are redistributable game assets.
+
+## Evidence rules
+
+1. Every visual/mechanical claim must identify a source ID and timestamp/frame.
+2. Record which build/version a detail belongs to.
+3. Mark evidence as confirmed, probable, or unknown.
+4. Do not infer unseen menu pages, full animation cycles, hitboxes, frame data, or soundtrack ownership from a single screenshot.
+5. Raw frames remain alongside any segmentation/cutout; automated background removal is provisional.
+6. Music in creator videos may include commentary, edits, licensed library tracks or promotional music. Do not label it in-game music until verified.
+7. Public screenshots and footage are references, not permission to redistribute original game assets.
+
+## Current unresolved questions
+
+- Whether the March 2025 demo/build is publicly downloadable anywhere.
+- Whether the original pre-production game mod that led to the official project was the same build shown in R-001.
+- Full list of stages and menus in the March 2025 build.
+- Which soundtrack cues and sound effects are actually in-game.
+- Exact character animation frame data, hitboxes, physics and match rules for R-001.
