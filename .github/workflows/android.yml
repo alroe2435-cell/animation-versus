@@ -12,6 +12,7 @@ on:
       - ".github/workflows/android.yml"
       - ".github/workflows/extract-reference-media.yml"
       - ".github/workflows/extract-official-steam-reference.yml"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
