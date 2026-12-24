@@ -229,7 +229,7 @@ func _update_fighter(f: Dictionary, delta: float) -> void:
 	var jump := KEY_W if p1 else KEY_UP
 	var attack := KEY_F if p1 else KEY_ENTER
 	var direction := 0.0
-	var is_cpu := f.player == 2 and mode != "local"
+	var is_cpu: bool = f.player == 2 and mode != "local"
 	if f.stun > 0.0:
 		f.stun -= delta
 		f.vx = move_toward(f.vx, 0.0, 900.0 * delta)
