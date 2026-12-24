@@ -47,9 +47,8 @@ jobs:
         run: tools/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --import
 
       - name: Export APK with both Android ABIs
-        env:
-          ANDROID_NDK_ROOT: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
         run: |
+          export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
           mkdir -p build
           tools/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-release "Android" build/AnimationVersus-Android.apk
           test -s build/AnimationVersus-Android.apk
