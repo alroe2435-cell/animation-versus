@@ -104,6 +104,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
+          disable-linux-hw-accel: false
           script: |
             adb install -r build/AnimationVersus-Android.apk
             adb shell monkey -p org.alroe.animationversus 1
@@ -133,6 +134,7 @@ jobs:
           retention-days: 7
 
       - name: Verify ARMv7 and ARM64 native libraries
+        if: always()
         run: |
           unzip -l build/AnimationVersus-Android.apk | grep -q "lib/armeabi-v7a/"
           unzip -l build/AnimationVersus-Android.apk | grep -q "lib/arm64-v8a/"
@@ -141,6 +143,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs build/AnimationVersus-Android.apk
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: Animation-VERSUS-Android-ARMv7-ARM64
           path: build/AnimationVersus-Android.apk
