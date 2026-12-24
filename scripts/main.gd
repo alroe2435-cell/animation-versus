@@ -193,7 +193,7 @@ func _create_fighter(index: int, x: float, facing: int, player: int) -> Dictiona
 	var sprite := Sprite2D.new()
 	sprite.texture = textures[index]
 	var tex_size := textures[index].get_size()
-	var factor := minf(270.0 / maxf(tex_size.y, 1.0), 210.0 / maxf(tex_size.x, 1.0))
+	var factor := minf(112.0 / maxf(tex_size.y, 1.0), 92.0 / maxf(tex_size.x, 1.0))
 	sprite.scale = Vector2.ONE * factor
 	add_child(sprite)
 	return {"index":index,"sprite":sprite,"x":x,"y":FLOOR_Y,"vx":0.0,"vy":0.0,
@@ -260,7 +260,7 @@ func _update_fighter(f: Dictionary, delta: float) -> void:
 	f.attack = maxf(0.0, f.attack - delta)
 	f.hit_flash = maxf(0.0, f.hit_flash - delta)
 	f.walk += absf(f.vx) * delta * 0.02
-	f.sprite.position = Vector2(f.x, f.y - 135.0 + (sin(f.walk) * 3.0 if f.grounded else 0.0))
+	f.sprite.position = Vector2(f.x, f.y - 56.0 + (sin(f.walk) * 1.5 if f.grounded else 0.0))
 	f.sprite.flip_h = f.facing < 0
 	f.sprite.modulate = Color(1, 0.55, 0.55) if f.hit_flash > 0.0 else Color.WHITE
 
