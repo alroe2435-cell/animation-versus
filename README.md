@@ -1,23 +1,19 @@
-# Animation VERSUS — Web Edition
+# Animation VERSUS — Godot Edition
 
-A browser-based fighting-game foundation using the character images supplied for this project.
+The active game project is **Godot 4.4.1 with GDScript**. The previous browser prototype remains in `index.html` as a historical reference and is no longer used for the published game.
 
-## Included in this revision
-- The supplied transparent WebP character art is stored in `assets/characters/` and used directly in the roster, portraits, and arena.
-- Eleven selectable fighters: Red, Yellow, Green, Blue, Purple, Ember, Crimson, Outline, King, Magenta, and White. Labels are descriptive placeholders until the canonical character names are confirmed.
-- VS CPU, local two-player, and training modes.
-- Responsive arena presentation, health HUD, round timer, hit effects, keyboard/touch controls, and basic Gamepad API-ready layout.
+## Export targets
+- Android APK with both `armeabi-v7a` (ARM 32-bit) and `arm64-v8a` (ARM 64-bit).
+- Godot Web export deployed to GitHub Pages.
+- The Android workflow inspects the APK and fails unless both ABI libraries are present.
+
+## Build
+Open the repository in Godot 4.4.1 and import `project.godot`. Android export requires the matching Godot export templates and Android SDK/JDK. GitHub Actions installs the required tools automatically.
+
+## Current migration status
+This commit establishes the native Godot project, imports the supplied character illustrations into a playable 2D foundation, and adds automated Android/Web exports. This is not yet a verified one-to-one recreation of the reference. The available character files are single illustrations, not complete frame-by-frame sprite atlases. Exact animation cycles, moves, hitboxes, stages, Story mode, online multiplayer, and original UI still require reference analysis and implementation.
 
 ## Controls
 - Player 1: A/D move, W jump, F attack.
-- Player 2: Arrow keys move, Up jump, Enter attack.
-- Touch controls are available in the footer.
-
-## Run
-Open `index.html` in a modern browser. No build step is required.
-
-## Reference material
-The supplied character images are used as game assets. Gameplay reference: https://youtu.be/13kxMqp9PTg
-
-## Accuracy status
-This is an improved playable prototype, not a verified one-to-one reproduction. The supplied character files are individual character illustrations, not complete animation sprite sheets. Real frame-by-frame action cycles, exact move timing, hitboxes, stages, UI details, and story progression still need to be reconstructed from the gameplay reference material. Only assets supplied for this project or otherwise authorized for use should be added.
+- Player 2: Left/Right move, Up jump, Enter attack.
+- Touch controls appear during a match.
