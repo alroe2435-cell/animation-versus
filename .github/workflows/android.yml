@@ -1,0 +1,68 @@
+name: Build Android APK (ARMv7 + ARM64)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "project.godot"
+      - "main.tscn"
+      - "scripts/**"
+      - "assets/**"
+      - "export_presets.cfg"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK and NDK
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+
+      - name: Install Godot 4.4.1 and export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable" tools
+          curl -L --fail -o tools/godot.zip "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip"
+          unzip -q tools/godot.zip -d tools
+          chmod +x tools/Godot_v4.4.1-stable_linux.x86_64
+          curl -L --fail -o tools/templates.tpz "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz"
+          unzip -q tools/templates.tpz -d tools/templates
+          cp -R tools/templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+
+      - name: Import Godot project
+        run: tools/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --import
+
+      - name: Export APK with both Android ABIs
+        env:
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: |
+          mkdir -p build
+          tools/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-release "Android" build/AnimationVersus-Android.apk
+          test -s build/AnimationVersus-Android.apk
+
+      - name: Verify ARMv7 and ARM64 native libraries
+        run: |
+          unzip -l build/AnimationVersus-Android.apk | grep -q "lib/armeabi-v7a/"
+          unzip -l build/AnimationVersus-Android.apk | grep -q "lib/arm64-v8a/"
+          echo "Both ARM ABIs are present in the APK."
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Animation-VERSUS-Android-ARMv7-ARM64
+          path: build/AnimationVersus-Android.apk
+          if-no-files-found: error
+          retention-days: 14
