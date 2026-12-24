@@ -56,3 +56,22 @@ Public Chosen One Rivals workshop reference:
 - Full list of stages and menus in the March 2025 build.
 - Which soundtrack cues and sound effects are actually in-game.
 - Exact character animation frame data, hitboxes, physics and match rules for R-001.
+
+## Reconstruction status (2026-12-24)
+
+- Engine: Godot 4.4.1; current scene is a single `Node2D` with UI/gameplay created in `scripts/main.gd`.
+- Current playable scope is a basic local/CPU fighting prototype with 11 static WebP character images, a placeholder arena, health bars, a timer, touch buttons and keyboard input.
+- This is not yet a faithful recreation of the 2025 demo: no verified source-derived animation sprite sheets, stage art, full menu/settings flow, original VFX/audio, or complete combat/mode implementation have been integrated.
+- Latest known Browser Pages deployment succeeded on commit `79efea3a6be3d2b3729b2d50ba454344dab1e33e`.
+- Android APK export, GDScript validation, ABI checks and APK signing succeeded on the same commit, but the emulator smoke test failed before connecting to `emulator-5554` (`device not found` / emulator boot timeout). This is an emulator infrastructure failure, not proof of an app crash. APK artifact was uploaded by that run.
+- A follow-up Android workflow change on `main` enables software rendering and explicit low-resource emulator options to address emulator startup. Its result must be checked before treating Android testing as green.
+
+## Required implementation milestones
+
+1. Replace placeholder arena geometry with source-matched stage artwork built from reviewed, version-tagged reference frames; remove any streamer/webcam overlays.
+2. Build actual per-character animation frame sets from verified source material. Never ship automated segmentation candidates without manual review.
+3. Implement animation state machines (idle, run, jump, fall, attack, hit, KO, victory) and per-character move data.
+4. Reconstruct the target build's menu, fighter selection, match HUD, round/result flow and settings from timestamped evidence.
+5. Add verified sound effects/music only when their in-game provenance and usage rights are established.
+6. Add repeatable gameplay tests for movement, collision, attack cooldown, hit registration, KO, pause/resume, rematch, touch input and different aspect ratios.
+7. Publish Web and Android from the same `main` commit; verify a browser session and a real emulator/device session before calling a release playable.
