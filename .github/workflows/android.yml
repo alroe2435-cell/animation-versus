@@ -10,6 +10,7 @@ on:
       - "assets/**"
       - "export_presets.cfg"
       - ".github/workflows/android.yml"
+      - ".github/workflows/extract-reference-media.yml"
   workflow_dispatch:
 
 permissions:
