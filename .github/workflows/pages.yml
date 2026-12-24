@@ -7,6 +7,8 @@ on:
       - "README.md"
       - "index.html"
       - ".github/workflows/android.yml"
+      - ".github/workflows/analyze-reference.yml"
+      - "tools/reference_analysis/**"
   workflow_dispatch:
 
 permissions:
