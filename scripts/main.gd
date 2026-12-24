@@ -21,6 +21,7 @@ var textures: Array[Texture2D] = []
 var fighters: Array[Dictionary] = []
 var selected_one := 0
 var selected_two := 2
+var selecting_player := 1
 var mode := "cpu"
 var game_state := "menu"
 var elapsed := 0.0
@@ -104,6 +105,16 @@ func _build_ui() -> void:
 		button.text = spec[0]
 		button.pressed.connect(_set_mode.bind(spec[1]))
 		modes.add_child(button)
+	var selection_row := HBoxContainer.new()
+	box.add_child(selection_row)
+	var select_p1 := Button.new()
+	select_p1.text = "EDIT PLAYER 1"
+	select_p1.pressed.connect(_set_selecting_player.bind(1))
+	selection_row.add_child(select_p1)
+	var select_p2 := Button.new()
+	select_p2.text = "EDIT PLAYER 2"
+	select_p2.pressed.connect(_set_selecting_player.bind(2))
+	selection_row.add_child(select_p2)
 	roster_grid = GridContainer.new()
 	roster_grid.columns = 6
 	box.add_child(roster_grid)
@@ -160,14 +171,18 @@ func _refresh_roster() -> void:
 		button.expand_icon = true
 		button.pressed.connect(_select_fighter.bind(i))
 		roster_grid.add_child(button)
-	pick_one_label.text = "PLAYER 1: " + FIGHTERS[selected_one].name
-	pick_two_label.text = "PLAYER 2: " + FIGHTERS[selected_two].name
+	pick_one_label.text = ("▶ " if selecting_player == 1 else "") + "PLAYER 1: " + FIGHTERS[selected_one].name
+	pick_two_label.text = ("▶ " if selecting_player == 2 else "") + "PLAYER 2: " + FIGHTERS[selected_two].name
+
+func _set_selecting_player(player: int) -> void:
+	selecting_player = clampi(player, 1, 2)
+	_refresh_roster()
 
 func _select_fighter(index: int) -> void:
-	if index == selected_one:
-		selected_two = index
-	else:
+	if selecting_player == 1:
 		selected_one = index
+	else:
+		selected_two = index
 	_refresh_roster()
 
 func _show_menu() -> void:
