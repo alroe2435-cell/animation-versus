@@ -54,6 +54,19 @@ jobs:
           echo "Configured Godot Android SDK: $ANDROID_HOME"
           echo "Configured Godot Java SDK: $JAVA_HOME"
 
+      - name: Create CI release signing key
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/animation-versus-release.keystore" \
+            -storepass "animation-versus-ci" \
+            -keypass "animation-versus-ci" \
+            -alias animationversus \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Animation VERSUS CI, OU=Development, O=alroe2435-cell, C=IL"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/animation-versus-release.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=animationversus" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=animation-versus-ci" >> "$GITHUB_ENV"
+
       - name: Install Godot 4.4.1 and export templates
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable" tools
@@ -89,6 +102,7 @@ jobs:
           unzip -l build/AnimationVersus-Android.apk | grep -q "lib/armeabi-v7a/"
           unzip -l build/AnimationVersus-Android.apk | grep -q "lib/arm64-v8a/"
           echo "Both ARM ABIs are present in the APK."
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs build/AnimationVersus-Android.apk
 
       - uses: actions/upload-artifact@v4
         with:
