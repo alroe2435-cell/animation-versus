@@ -97,11 +97,47 @@ jobs:
           tools/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path . --export-release "Android" build/AnimationVersus-Android.apk 2>&1 | tee godot-export.log
           test -s build/AnimationVersus-Android.apk
 
+      - name: Smoke-test APK in Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install -r build/AnimationVersus-Android.apk
+            adb shell monkey -p org.alroe.animationversus 1
+            sleep 25
+            adb logcat -d > build/emulator-logcat.txt
+            adb shell screencap -p /sdcard/animation-versus.png
+            adb pull /sdcard/animation-versus.png build/emulator-screenshot.png
+            if ! adb shell pidof org.alroe.animationversus >/dev/null; then
+              echo "Animation VERSUS process exited during startup."
+              exit 1
+            fi
+            if grep -E "FATAL EXCEPTION|Fatal signal|SCRIPT ERROR" build/emulator-logcat.txt; then
+              echo "Android emulator reported a fatal startup error."
+              exit 1
+            fi
+            echo "Android emulator startup smoke test passed."
+
+      - name: Upload emulator startup evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Animation-VERSUS-Emulator-Smoke-Test
+          path: |
+            build/emulator-screenshot.png
+            build/emulator-logcat.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Verify ARMv7 and ARM64 native libraries
         run: |
           unzip -l build/AnimationVersus-Android.apk | grep -q "lib/armeabi-v7a/"
           unzip -l build/AnimationVersus-Android.apk | grep -q "lib/arm64-v8a/"
-          echo "Both ARM ABIs are present in the APK."
+          unzip -l build/AnimationVersus-Android.apk | grep -q "lib/x86_64/"
+          echo "ARMv7, ARM64, and x86_64 ABIs are present in the APK."
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs build/AnimationVersus-Android.apk
 
       - uses: actions/upload-artifact@v4
