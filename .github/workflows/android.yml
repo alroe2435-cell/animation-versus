@@ -8,6 +8,7 @@ on:
       - "main.tscn"
       - "scripts/**"
       - "assets/**"
+      - "docs/**"
       - "export_presets.cfg"
       - ".github/workflows/android.yml"
       - ".github/workflows/extract-reference-media.yml"
