@@ -22,6 +22,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    env:
+      # android-emulator-runner disables KVM with -accel off on hosted Linux.
+      # Current emulator builds require explicit opt-in to QEMU TCG in that mode.
+      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - uses: actions/checkout@v4
 
