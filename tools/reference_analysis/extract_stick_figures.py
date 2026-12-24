@@ -24,10 +24,9 @@ PALETTE = [
     ("green", 38, 88), ("cyan", 88, 102), ("blue", 102, 132),
     ("purple", 132, 160), ("magenta", 160, 179),
 ]
-MIN_AREA = 450
-MAX_AREA = 26000
-CLOSE_KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25))
-EDGE_KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
+MIN_AREA = 250
+MAX_AREA = 9000
+EDGE_KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
 rows = []
 thumbs = []
 
@@ -39,25 +38,24 @@ for frame_path in sorted(FRAMES.glob("frame_*.png")):
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
     # Exclude commentator panels, player portrait icons, and bottom HUD.
     roi = np.zeros((h, w), dtype=np.uint8)
-    roi[int(h * 0.43):int(h * 0.84), int(w * 0.06):int(w * 0.94)] = 255
+    roi[int(h * 0.40):int(h * 0.78), int(w * 0.06):int(w * 0.94)] = 255
 
     frame_candidates = []
     for color_name, hue_lo, hue_hi in PALETTE:
         core = cv2.inRange(hsv, np.array([hue_lo, 165, 95]), np.array([hue_hi, 255, 255]))
         core = cv2.bitwise_and(core, roi)
         core = cv2.morphologyEx(core, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-        joined = cv2.morphologyEx(core, cv2.MORPH_CLOSE, CLOSE_KERNEL)
-        count, labels, stats, _ = cv2.connectedComponentsWithStats(joined, 8)
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(core, 8)
         for label in range(1, count):
             x, y, bw, bh, area = map(int, stats[label])
             if area < MIN_AREA or area > MAX_AREA:
                 continue
-            if bw < 16 or bh < 28 or bw > int(w * 0.22) or bh > int(h * 0.34):
+            if bw < 12 or bh < 30 or bw > 110 or bh > int(h * 0.24):
                 continue
             ratio = bw / max(bh, 1)
-            if ratio < 0.12 or ratio > 2.8:
+            if ratio < 0.10 or ratio > 1.65:
                 continue
-            if y < int(h * 0.43) or y + bh > int(h * 0.84):
+            if y < int(h * 0.40) or y + bh > int(h * 0.78):
                 continue
 
             # Keep only the actual saturated player pixels in this component,
