@@ -198,7 +198,7 @@ func _create_fighter(index: int, x: float, facing: int, player: int) -> Dictiona
 	add_child(sprite)
 	return {"index":index,"sprite":sprite,"x":x,"y":FLOOR_Y,"vx":0.0,"vy":0.0,
 		"facing":facing,"hp":100.0,"player":player,"grounded":true,
-		"attack":0.0,"cooldown":0.0,"stun":0.0,"hit_flash":0.0,"walk":0.0}
+		"attack":0.0,"cooldown":0.0,"stun":0.0,"hit_flash":0.0,"walk":0.0,"base_scale":factor}
 
 func _physics_process(delta: float) -> void:
 	if game_state != "fight":
@@ -260,7 +260,12 @@ func _update_fighter(f: Dictionary, delta: float) -> void:
 	f.attack = maxf(0.0, f.attack - delta)
 	f.hit_flash = maxf(0.0, f.hit_flash - delta)
 	f.walk += absf(f.vx) * delta * 0.02
-	f.sprite.position = Vector2(f.x, f.y - 56.0 + (sin(f.walk) * 1.5 if f.grounded else 0.0))
+	var viewport_size := get_viewport_rect().size
+	var fit_scale := minf(viewport_size.x / 1280.0, viewport_size.y / 720.0)
+	var offset := (viewport_size - Vector2(1280.0, 720.0) * fit_scale) * 0.5
+	var world_position := Vector2(f.x, f.y - 56.0 + (sin(f.walk) * 1.5 if f.grounded else 0.0))
+	f.sprite.position = offset + world_position * fit_scale
+	f.sprite.scale = Vector2.ONE * f.base_scale * fit_scale
 	f.sprite.flip_h = f.facing < 0
 	f.sprite.modulate = Color(1, 0.55, 0.55) if f.hit_flash > 0.0 else Color.WHITE
 
@@ -330,9 +335,9 @@ func _toggle_pause() -> void:
 
 func _draw() -> void:
 	var viewport_size := get_viewport_rect().size
-	var sx := viewport_size.x / 1280.0
-	var sy := viewport_size.y / 720.0
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, sy))
+	var fit_scale := minf(viewport_size.x / 1280.0, viewport_size.y / 720.0)
+	var offset := (viewport_size - Vector2(1280.0, 720.0) * fit_scale) * 0.5
+	draw_set_transform(offset, 0.0, Vector2.ONE * fit_scale)
 
 	# Reference-derived blue broadcast backdrop.
 	draw_rect(Rect2(0, 0, 1280, 720), Color("#07518c"))
