@@ -230,23 +230,22 @@ func _update_fighter(f: Dictionary, delta: float) -> void:
 	var attack := KEY_F if p1 else KEY_ENTER
 	var direction := 0.0
 	var is_cpu := f.player == 2 and mode != "local"
-	if f.stun <= 0.0 and not is_cpu:
+	if f.stun > 0.0:
+		f.stun -= delta
+		f.vx = move_toward(f.vx, 0.0, 900.0 * delta)
+	elif not is_cpu:
 		if Input.is_key_pressed(left) or (p1 and touch_left):
 			direction -= 1.0
 		if Input.is_key_pressed(right) or (p1 and touch_right):
 			direction += 1.0
-		if not is_cpu:
-			f.vx = direction * MOVE_SPEED
-		if direction != 0.0 and not is_cpu:
+		f.vx = direction * MOVE_SPEED
+		if direction != 0.0:
 			f.facing = int(signf(direction))
-		if not is_cpu and (Input.is_key_pressed(jump) or (p1 and touch_jump)) and f.grounded:
+		if (Input.is_key_pressed(jump) or (p1 and touch_jump)) and f.grounded:
 			f.vy = JUMP_SPEED
 			f.grounded = false
-		if not is_cpu and (Input.is_key_pressed(attack) or (p1 and touch_attack)):
+		if Input.is_key_pressed(attack) or (p1 and touch_attack):
 			_try_attack(f)
-	else:
-		f.stun -= delta
-		f.vx = move_toward(f.vx, 0.0, 900.0 * delta)
 	f.x += f.vx * delta
 	f.y += f.vy * delta
 	f.vy += GRAVITY * delta
