@@ -9,6 +9,9 @@ on:
       - ".github/workflows/analyze-reference.yml"
       - "tools/reference_analysis/**"
       - "docs/**"
+      - ".github/workflows/android.yml"
+      - ".github/workflows/extract-reference-media.yml"
+      - ".github/workflows/extract-official-steam-reference.yml"
   workflow_dispatch:
 
 permissions:
