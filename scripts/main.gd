@@ -172,8 +172,17 @@ func _select_fighter(index: int) -> void:
 
 func _show_menu() -> void:
 	game_state = "menu"
+	for fighter in fighters:
+		if is_instance_valid(fighter.sprite):
+			fighter.sprite.queue_free()
+	fighters.clear()
+	touch_left = false
+	touch_right = false
+	touch_jump = false
+	touch_attack = false
 	menu_layer.visible = true
 	fight_layer.visible = false
+	status_label.text = ""
 	_refresh_roster()
 
 func _start_fight() -> void:
