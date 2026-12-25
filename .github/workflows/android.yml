@@ -117,12 +117,17 @@ jobs:
           script: |
             adb install -r build/AnimationVersus-Android.apk
             adb shell monkey -p org.alroe.animationversus 1
-            sleep 25
+            sleep 3
+            # Dismiss Android's first-run immersive-mode confirmation so the screenshot
+            # captures the game rather than the operating-system tutorial.
+            adb shell input tap 1255 430
+            sleep 12
             adb logcat -d > build/emulator-logcat.txt
             adb shell screencap -p /sdcard/animation-versus.png
             adb pull /sdcard/animation-versus.png build/emulator-screenshot.png
             adb shell pidof org.alroe.animationversus > build/emulator-process.txt
             test -s build/emulator-process.txt
+            test -s build/emulator-screenshot.png
             ! grep -Eq "FATAL EXCEPTION|Fatal signal|SCRIPT ERROR" build/emulator-logcat.txt
             echo "Android emulator startup smoke test passed."
 
