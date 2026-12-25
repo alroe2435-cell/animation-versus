@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#090b12">
+<title>Animation VERSUS — Web Edition</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap');
+:root{color-scheme:dark;--ink:#f6f7fb;--muted:#9ba5b7;--panel:#101722;--line:#334154;--cyan:#42d9ff;--orange:#ff9d42}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090b12;color:var(--ink);font-family:Rajdhani,system-ui,sans-serif}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+#app{height:100dvh;min-height:420px;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 30%,#1b2b3c 0,#0b111b 48%,#080a10 100%)}
+.topbar{height:64px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(12px,3vw,38px);border-bottom:1px solid #ffffff18;background:#090d15e8;z-index:3}
+.brand{display:flex;align-items:center;gap:12px}.mark{width:34px;height:34px;border:2px solid #eaf6ff;transform:rotate(45deg);display:grid;place-items:center;box-shadow:0 0 18px #39cfff66}.mark i{width:13px;height:13px;background:linear-gradient(135deg,#fff,#ff8c39);display:block}.brand strong{font:900 23px/1 'Barlow Condensed',sans-serif;letter-spacing:.09em}.brand small{display:block;font-size:10px;letter-spacing:.25em;color:#7f91a8;margin-top:3px}
+.top-actions{display:flex;align-items:center;gap:8px}.top-actions button,.primary,.secondary{border:1px solid #53657b;background:#172333;padding:9px 15px;letter-spacing:.12em;font:700 13px 'Barlow Condensed',sans-serif;transition:.16s}.top-actions button:hover,.secondary:hover{border-color:var(--cyan);background:#1b3345}.primary{background:linear-gradient(110deg,#ff9b3d,#f45d48);border:0;color:#10131b;box-shadow:0 0 22px #ff803a38}.primary:hover{filter:brightness(1.12);transform:translateY(-1px)}
+main{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:clamp(8px,2vw,22px)}
+.screen{width:min(1440px,100%);height:100%;min-height:0;position:relative;border:1px solid #60748b55;background:#0c1420;overflow:hidden;box-shadow:0 25px 80px #0009}
+#arena{display:block;width:100%;height:100%;image-rendering:pixelated}
+.screen:after{content:"";pointer-events:none;position:absolute;inset:0;border:1px solid #ffffff12;box-shadow:inset 0 0 100px #02060c99}
+.hud{position:absolute;top:16px;left:20px;right:20px;display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:start;pointer-events:none}
+.playerHud{min-width:0}.playerHud.right{text-align:right}.playerLine{display:flex;align-items:center;gap:10px}.right .playerLine{justify-content:flex-end}.portrait{width:45px;height:45px;border:1px solid #9baec1;background:#0b1019;object-fit:contain;image-rendering:pixelated}.playerName{font:800 18px 'Barlow Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase}.playerSub{font-size:10px;color:#9fb0c3;letter-spacing:.16em}.health{height:13px;margin-top:7px;background:#111a25;border:1px solid #91a5b7;padding:2px;transform:skewX(-12deg)}.health span{display:block;width:100%;height:100%;background:linear-gradient(90deg,#f4a13e,#ffe36a);transition:width .16s}.right .health span{margin-left:auto;background:linear-gradient(90deg,#e34c4e,#ff9b75)}
+.roundHud{text-align:center;min-width:120px;padding:4px 16px;background:#0b111bbd;border:1px solid #71869a55}.roundHud b{display:block;font:900 23px 'Barlow Condensed',sans-serif;letter-spacing:.18em}.roundHud small{font-size:10px;color:#8da2b7;letter-spacing:.2em}
+.overlay{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:clamp(12px,3vw,34px);background:linear-gradient(90deg,#080d16f2,#09101bdc 60%,#080d16eF);overflow:auto}
+.overlay.hidden{display:none}
+.menuPanel{width:min(100%,1040px);display:grid;grid-template-columns:1.08fr .92fr;gap:clamp(16px,3vw,40px);align-items:center}
+.heroTitle{font:900 clamp(48px,8vw,100px)/.82 'Barlow Condensed',sans-serif;letter-spacing:-.025em;text-transform:uppercase;text-shadow:4px 5px 0 #182b3b,0 0 35px #38cfff24}
+.heroTitle span{display:block;color:#ff9841}.heroKicker{font-size:12px;color:var(--cyan);letter-spacing:.36em;font-weight:700;margin-bottom:16px}.heroCopy{max-width:470px;color:#a9b6c8;font-size:17px;line-height:1.35;margin:18px 0 24px}
+.modeRow{display:flex;flex-wrap:wrap;gap:8px}.mode{border:1px solid #4a5c70;background:#101b29;padding:11px 17px;font:800 14px 'Barlow Condensed',sans-serif;letter-spacing:.13em}.mode.active{border-color:#ff9a40;background:#2b211b;color:#ffbd79;box-shadow:inset 0 -2px #ff9a40}
+.rosterPanel{border:1px solid #657b91;background:linear-gradient(145deg,#152235,#0a101a);padding:15px;box-shadow:12px 12px 0 #02050a}.rosterHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.rosterHead b{font:800 20px 'Barlow Condensed',sans-serif;letter-spacing:.14em}.rosterHead span{font-size:11px;color:#9aadc2;letter-spacing:.15em}
+.roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.fighterCard{position:relative;min-width:0;aspect-ratio:1/1.08;border:1px solid #52657a;background:radial-gradient(ellipse at 50% 65%,#32465a,#111a27 70%);padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}.fighterCard img{height:78%;width:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 5px 5px #0009)}.fighterCard span{font:700 11px 'Barlow Condensed',sans-serif;letter-spacing:.1em;color:#dce7f4}.fighterCard.selected{border:2px solid #ff9b40;box-shadow:inset 0 0 22px #ff9b402e}.fighterCard.opponent{border:2px solid #43d8ff;box-shadow:inset 0 0 22px #43d8ff24}
+.selectLine{display:flex;justify-content:space-between;gap:8px;color:#a8b8ca;font-size:11px;letter-spacing:.12em;margin:12px 0 15px}.selectLine strong{color:#fff}.rosterActions{display:flex;gap:8px}.rosterActions button{flex:1}
+.gameFooter{height:68px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px clamp(12px,3vw,38px);border-top:1px solid #ffffff18;background:#090d15}.keys{font-size:12px;line-height:1.2;color:#95a5b8}.keys b{color:#f0f5fa}.touchControls{display:flex;gap:8px}.touchControls button{width:46px;height:44px;border:1px solid #53667b;background:#162333;font:800 16px 'Barlow Condensed',sans-serif;touch-action:none}.touchControls button:active{background:#314d61;border-color:var(--cyan)}
+#pauseLayer{position:absolute;inset:0;z-index:4;display:none;place-items:center;background:#050910c9;font:900 42px 'Barlow Condensed',sans-serif;letter-spacing:.2em}#pauseLayer.show{display:grid}
+@media(max-width:760px){.topbar{height:52px}.brand strong{font-size:18px}.brand small{font-size:8px}.top-actions button{padding:7px 9px;font-size:11px}.menuPanel{grid-template-columns:1fr;align-content:center;gap:16px}.heroTitle{font-size:clamp(42px,13vw,70px)}.heroCopy{font-size:14px;margin:10px 0 14px}.rosterPanel{padding:9px}.roster{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.fighterCard{aspect-ratio:1/1.15}.fighterCard span{font-size:9px}.fighterCard img{height:78%}.rosterHead{margin-bottom:7px}.rosterHead b{font-size:16px}.selectLine{margin:7px 0}.gameFooter{height:62px}.keys{font-size:10px}.touchControls button{width:38px;height:38px}}
+@media(max-width:430px){.top-actions button:first-child{display:none}.hud{top:8px;left:8px;right:8px;gap:5px}.portrait{width:30px;height:30px}.playerName{font-size:13px}.playerSub{font-size:8px}.health{height:10px;margin-top:4px}.roundHud{min-width:75px;padding:2px 5px}.roundHud b{font-size:16px}.roundHud small{font-size:8px}.roster{grid-template-columns:repeat(4,minmax(0,1fr))}.heroKicker{font-size:9px}.gameFooter{padding:5px 8px}.keys{max-width:105px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header class="topbar"><div class="brand"><div class="mark"><i></i></div><div><strong>ANIMATION VERSUS</strong><small>WEB EDITION · ARENA BUILD</small></div></div><div class="top-actions"><button id="backBtn">CHARACTER SELECT</button><button id="pauseBtn">PAUSE</button></div></header>
+<main><div class="screen"><canvas id="arena" width="1280" height="720"></canvas>
+<div class="hud"><div class="playerHud"><div class="playerLine"><img id="portrait1" class="portrait" src="assets/characters/1206582.webp"><div><div class="playerName" id="name1">RED</div><div class="playerSub">PLAYER 1</div></div></div><div class="health"><span id="health1"></span></div></div><div class="roundHud"><b id="roundText">ROUND 01</b><small id="timerText">00:00</small></div><div class="playerHud right"><div class="playerLine"><div><div class="playerName" id="name2">GREEN</div><div class="playerSub" id="p2sub">CPU</div></div><img id="portrait2" class="portrait" src="assets/characters/1206578.webp"></div><div class="health"><span id="health2"></span></div></div></div>
+<div id="menu" class="overlay"><div class="menuPanel"><section><div class="heroKicker">THE STICK FIGURE BATTLE ARENA</div><div class="heroTitle">ANIMATION<span>VERSUS</span></div><p class="heroCopy">Choose your fighters. Enter the arena. Fight with the characters from your reference collection.</p><div class="modeRow"><button class="mode active" data-mode="cpu">VS CPU</button><button class="mode" data-mode="local">2 PLAYER</button><button class="mode" data-mode="training">TRAINING</button></div></section><section class="rosterPanel"><div class="rosterHead"><b>SELECT YOUR FIGHTERS</b><span>11 CHARACTERS</span></div><div class="roster" id="roster"></div><div class="selectLine"><span>P1: <strong id="pick1">RED</strong></span><span>P2: <strong id="pick2">GREEN</strong></span></div><div class="rosterActions"><button class="secondary" id="randomBtn">RANDOM</button><button class="primary" id="startBtn">START BATTLE →</button></div></section></div></div>
+<div id="pauseLayer">PAUSED</div></div></main>
+<footer class="gameFooter"><div class="keys"><b>P1</b> A / D move · W jump · F attack<br><b>P2</b> ← / → move · ↑ jump · ENTER attack</div><div class="keys">TOUCH · KEYBOARD · GAMEPAD</div><div class="touchControls"><button data-control="left">◀</button><button data-control="right">▶</button><button data-control="jump">▲</button><button data-control="attack">HIT</button></div></footer>
+</div>
+<script>
+(()=>{
+'use strict';
+const roster=[
+{id:'red',name:'RED',file:'1206582.webp',color:'#f14b4b'},
+{id:'yellow',name:'YELLOW',file:'1206577.webp',color:'#f3d64e'},
+{id:'green',name:'GREEN',file:'1206578.webp',color:'#65d85c'},
+{id:'blue',name:'BLUE',file:'1206579.webp',color:'#39bfff'},
+{id:'purple',name:'PURPLE',file:'1206580.webp',color:'#b45de0'},
+{id:'ember',name:'EMBER',file:'1206581.webp',color:'#ff8a3d'},
+{id:'crimson',name:'CRIMSON',file:'1206575.webp',color:'#ef4545'},
+{id:'outline',name:'OUTLINE',file:'1206583.webp',color:'#d4d8df'},
+{id:'king',name:'KING',file:'1206584.webp',color:'#e59b36'},
+{id:'magenta',name:'MAGENTA',file:'1206585.webp',color:'#e84abf'},
+{id:'white',name:'WHITE',file:'1206586.webp',color:'#ddd8c8'}
+];
+const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+const images={};roster.forEach(c=>{const im=new Image();im.src='assets/characters/'+c.file;images[c.id]=im});
+let mode='cpu',pick1='red',pick2='green',state='menu',frame=0,seconds=0,shake=0,particles=[],lastTime=0;
+const W=1280,H=720,FLOOR=600;
+const keys=new Set();
+function fighter(id,x,face,player){return{id,x,y:FLOOR,vx:0,vy:0,face,hp:100,player,grounded:true,walk:0,attack:0,attackCooldown:0,hit:0,stun:0,jumpTime:0,flash:0,block:0}}
+let p1=fighter(pick1,390,1,1),p2=fighter(pick2,890,-1,2);
+function char(id){return roster.find(c=>c.id===id)}
+function select(id,slot){if(slot===1)pick1=id;else pick2=id;renderRoster()}
+function renderRoster(){
+$('roster').innerHTML='';
+roster.forEach(c=>{const b=document.createElement('button');b.className='fighterCard'+(pick1===c.id?' selected':'')+(pick2===c.id?' opponent':'');b.innerHTML='<img alt="" src="assets/characters/'+c.file+'"><span>'+c.name+'</span>';b.addEventListener('click',()=>{if(pick1===c.id){select(c.id,2)}else{select(c.id,1)}});b.addEventListener('contextmenu',e=>{e.preventDefault();select(c.id,2)});$('roster').appendChild(b)});
+$('pick1').textContent=char(pick1).name;$('pick2').textContent=char(pick2).name;
+$('portrait1').src='assets/characters/'+char(pick1).file;$('portrait2').src='assets/characters/'+char(pick2).file;
+$('name1').textContent=char(pick1).name;$('name2').textContent=char(pick2).name;
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));$('p2sub').textContent=mode==='local'?'PLAYER 2':mode==='training'?'TRAINING':'CPU'}));
+$('randomBtn').onclick=()=>{pick1=roster[Math.floor(Math.random()*roster.length)].id;do{pick2=roster[Math.floor(Math.random()*roster.length)].id}while(pick2===pick1);renderRoster()};
+$('startBtn').onclick=()=>startFight();
+$('backBtn').onclick=()=>{state='menu';$('menu').classList.remove('hidden');$('pauseLayer').classList.remove('show')};
+$('pauseBtn').onclick=()=>{if(state==='fight'){state='paused';$('pauseLayer').classList.add('show');$('pauseBtn').textContent='RESUME'}else if(state==='paused'){state='fight';$('pauseLayer').classList.remove('show');$('pauseBtn').textContent='PAUSE'}};
+function startFight(){p1=fighter(pick1,390,1,1);p2=fighter(pick2,890,-1,2);seconds=0;particles=[];state='fight';$('menu').classList.add('hidden');$('pauseLayer').classList.remove('show');$('pauseBtn').textContent='PAUSE';$('roundText').textContent='ROUND 01';$('timerText').textContent='00:00';$('p2sub').textContent=mode==='local'?'PLAYER 2':mode==='training'?'TRAINING':'CPU';}
+function inputDown(k){keys.add(k)}function inputUp(k){keys.delete(k)}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup',' '].includes(k))e.preventDefault();inputDown(k);if(k==='f')doAttack(p1);if(k==='enter'&&mode==='local')doAttack(p2);if(k==='escape')$('pauseBtn').click()});
+addEventListener('keyup',e=>inputUp(e.key.toLowerCase()));
+document.querySelectorAll('[data-control]').forEach(b=>{const k=b.dataset.control;b.addEventListener('pointerdown',e=>{e.preventDefault();inputDown(k);if(k==='attack')doAttack(p1)});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>inputUp(k)))});
+function doAttack(p){if(state!=='fight'||p.attackCooldown>0||p.stun>0)return;p.attack=18;p.attackCooldown=34;p.flash=5;burst(p.x+p.face*55,p.y-125,char(p.id).color,7)}
+function jump(p){if(p.grounded&&p.stun===0){p.vy=-13.5;p.grounded=false;p.jumpTime=0;burst(p.x,p.y-10,'#dcefff',5)}}
+function controls(p){
+const is1=p.player===1,left=is1?'a':'arrowleft',right=is1?'d':'arrowright',up=is1?'w':'arrowup';
+if(p.stun>0){p.stun--;p.vx*=.88}else{
+let dir=(keys.has(left)||is1&&keys.has('left')?-1:0)+(keys.has(right)||is1&&keys.has('right')?1:0);
+if(dir){p.vx=dir*(p.attack>0?2.1:4.6);p.face=dir}else p.vx*=.78;
+if((keys.has(up)||is1&&keys.has('jump'))&&p.grounded)jump(p);
+}
+p.x+=p.vx;p.y+=p.vy;p.vy+=.62;
+if(p.y>=FLOOR){p.y=FLOOR;p.vy=0;p.grounded=true}else p.grounded=false;
+p.x=Math.max(75,Math.min(1205,p.x));p.walk+=Math.abs(p.vx)*.075;
+if(p.attack>0)p.attack--;if(p.attackCooldown>0)p.attackCooldown--;if(p.hit>0)p.hit--;if(p.flash>0)p.flash--;
+}
+function cpuThink(){if(mode==='local')return;const d=p1.x-p2.x,dist=Math.abs(d);p2.face=d>0?1:-1;if(p2.stun===0){if(dist>135){p2.vx=Math.sign(d)*3.4;if(p2.grounded&&dist<260&&frame%115===0)jump(p2)}else{p2.vx=0;if(p2.attackCooldown<=0&&frame%24===0)doAttack(p2);if(p1.attack>0&&p2.grounded&&frame%4===0&&dist<120)p2.vx=-p2.face*2}}}
+function burst(x,y,color,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=1+Math.random()*5;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,life:18+Math.random()*18,color,size:2+Math.random()*4})}}
+function hitCheck(a,b){const active=a.attack>7&&a.attack<16,dist=Math.abs(a.x-b.x);if(active&&dist<145&&Math.abs((a.y-130)-(b.y-130))<105&&b.hit===0){b.hp=Math.max(0,b.hp-(mode==='training'?0:9));b.hit=22;b.stun=13;b.vx=a.face*9.5;b.vy=-5.5;b.grounded=false;shake=11;burst((a.x+b.x)/2,(a.y+b.y)/2-120,'#fff1b8',18);burst((a.x+b.x)/2,(a.y+b.y)/2-120,char(a.id).color,12)}}
+function update(dt){frame++;if(state!=='fight')return;seconds+=dt/1000;controls(p1);cpuThink();if(mode==='local')controls(p2);else{p2.x+=p2.vx;p2.x=Math.max(75,Math.min(1205,p2.x));p2.y+=p2.vy;p2.vy+=.62;if(p2.y>=FLOOR){p2.y=FLOOR;p2.vy=0;p2.grounded=true}else p2.grounded=false;p2.walk+=Math.abs(p2.vx)*.075;if(p2.attack>0)p2.attack--;if(p2.attackCooldown>0)p2.attackCooldown--;if(p2.hit>0)p2.hit--;if(p2.stun>0)p2.stun--;if(p2.flash>0)p2.flash--}
+hitCheck(p1,p2);hitCheck(p2,p1);
+particles=particles.filter(q=>q.life>0);particles.forEach(q=>{q.x+=q.vx;q.y+=q.vy;q.vy+=.12;q.life--});
+$('health1').style.width=p1.hp+'%';$('health2').style.width=p2.hp+'%';$('timerText').textContent=''+String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(Math.floor(seconds%60)).padStart(2,'0');
+if(p1.hp<=0||p2.hp<=0){state='result';$('roundText').textContent=p1.hp<=0?'P2 WINS':'P1 WINS';$('pauseLayer').textContent=(p1.hp<=0?char(p2.id).name:char(p1.id).name)+' WINS';$('pauseLayer').classList.add('show');setTimeout(()=>{$('pauseLayer').innerHTML='<div style="text-align:center"> '+$('roundText').textContent+'<br><button class="primary" id="again">REMATCH</button> <button class="secondary" id="selectAgain">SELECT FIGHTERS</button></div>';const again=$('again'),sel=$('selectAgain');if(again)again.onclick=()=>{ $('pauseLayer').innerHTML='PAUSED';startFight()};if(sel)sel.onclick=()=>{$('pauseLayer').innerHTML='PAUSED';$('menu').classList.remove('hidden');state='menu'}},250)}
+}
+function drawBackground(){
+const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b1422');g.addColorStop(.52,'#1b3446');g.addColorStop(1,'#10151e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+const glow=ctx.createRadialGradient(640,250,10,640,250,560);glow.addColorStop(0,'#3e829533');glow.addColorStop(1,'#0a101a00');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+for(let i=0;i<9;i++){let x=i*170-((frame*.18)%170);ctx.fillStyle=i%2?'#0d1a27':'#112333';ctx.beginPath();ctx.moveTo(x,470);ctx.lineTo(x+45,300+(i%3)*30);ctx.lineTo(x+115,470);ctx.fill()}
+for(let i=0;i<6;i++){const x=100+i*220;ctx.fillStyle='#ffffff08';ctx.beginPath();ctx.moveTo(x-75,0);ctx.lineTo(x+65,0);ctx.lineTo(x+185,530);ctx.lineTo(x+70,530);ctx.fill()}
+ctx.strokeStyle='#78a8c255';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,500);ctx.lineTo(W,500);ctx.stroke();
+ctx.fillStyle='#111923';ctx.fillRect(0,FLOOR+5,W,H-FLOOR);
+ctx.fillStyle='#27394a';ctx.fillRect(0,FLOOR,W,9);
+for(let x=0;x<W;x+=64){ctx.fillStyle='#d5efff14';ctx.fillRect(x,FLOOR+16,1,H-FLOOR)}
+ctx.strokeStyle='#4e657b55';ctx.lineWidth=1;for(let x=-300;x<W+300;x+=80){ctx.beginPath();ctx.moveTo(640,FLOOR+8);ctx.lineTo(x,H);ctx.stroke()}
+ctx.fillStyle='#d9f5ff';for(let i=0;i<45;i++){let x=(i*193+frame*.22)%W,y=(i*71)%390;ctx.globalAlpha=.12+(i%4)*.06;ctx.fillRect(x,y,2,2)}ctx.globalAlpha=1;
+}
+function drawFighter(p){const im=images[p.id];if(!im||!im.complete||!im.naturalWidth)return;const bob=p.grounded?Math.sin(p.walk)*3:0,air=p.grounded?0:-Math.min(12,Math.abs(p.vy)*.5),attackTilt=p.attack>7&&p.attack<16?-p.face*.12:0;const h=p.id==='king'?305:292,w=220;ctx.save();ctx.translate(p.x,p.y+bob+air);ctx.scale(p.face,1);ctx.rotate(attackTilt);if(p.hit>0&&Math.floor(frame/2)%2===0)ctx.globalAlpha=.35;
+ctx.shadowColor=char(p.id).color;ctx.shadowBlur=p.attack>7?20:7;ctx.drawImage(im,-w/2,-h,w,h);ctx.shadowBlur=0;
+if(p.attack>7&&p.attack<16){ctx.strokeStyle='#fff1c8';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.arc(48,-145,78,-1.12,.62);ctx.stroke();ctx.strokeStyle=char(p.id).color;ctx.lineWidth=4;ctx.beginPath();ctx.arc(48,-145,91,-1.1,.6);ctx.stroke()}
+ctx.restore();
+}
+function drawParticles(){particles.forEach(q=>{ctx.globalAlpha=Math.max(0,q.life/28);ctx.fillStyle=q.color;ctx.fillRect(q.x,q.y,q.size,q.size)});ctx.globalAlpha=1}
+function draw(){ctx.clearRect(0,0,W,H);ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake=Math.max(0,shake-.7)}drawBackground();drawFighter(p1);drawFighter(p2);drawParticles();ctx.restore()}
+function loop(t){const dt=Math.min(34,t-lastTime||16);lastTime=t;update(dt);draw();requestAnimationFrame(loop)}
+renderRoster();$('portrait1').src='assets/characters/'+char(pick1).file;$('portrait2').src='assets/characters/'+char(pick2).file;requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
