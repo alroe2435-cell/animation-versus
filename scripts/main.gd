@@ -301,12 +301,12 @@ func _build_ui() -> void:
 	var controls_toggle := CheckButton.new()
 	controls_toggle.text = "Show control hints"
 	controls_toggle.button_pressed = show_controls
-	controls_toggle.toggled.connect(func(v): show_controls = v; _update_controls_hint())
+	controls_toggle.toggled.connect(_set_show_controls)
 	settings_box.add_child(controls_toggle)
 	var sound_toggle := CheckButton.new()
 	sound_toggle.text = "Sound effects enabled"
 	sound_toggle.button_pressed = sound_enabled
-	sound_toggle.toggled.connect(func(v): sound_enabled = v)
+	sound_toggle.toggled.connect(_set_sound_enabled)
 	settings_box.add_child(sound_toggle)
 	settings_box.add_child(_label("Original 2025 soundtrack is not yet available in the supplied project files.",12,HORIZONTAL_ALIGNMENT_CENTER))
 	var close_settings := Button.new()
@@ -377,6 +377,13 @@ func _select_fighter(index: int) -> void:
 func _cycle_stage(direction: int) -> void:
 	stage_index = wrapi(stage_index + direction,0,STAGES.size())
 	_refresh_roster()
+
+func _set_show_controls(value: bool) -> void:
+	show_controls = value
+	_update_controls_hint()
+
+func _set_sound_enabled(value: bool) -> void:
+	sound_enabled = value
 
 func _toggle_settings() -> void:
 	settings_open = not settings_open
@@ -798,7 +805,7 @@ func _draw_stage() -> void:
 			draw_rect(Rect2(x,440.0-h,92.0,h),Color("#252d4b"))
 			for row in int(h/32.0):
 				for col in 3:
-					draw_rect(Rect2(x+12+col*24,455.0-h+row*32,10,13, ),Color("#f1cb72") if (i+row+col)%3==0 else Color("#53617d"))
+					draw_rect(Rect2(x+12+col*24,455.0-h+row*32,10,13),Color("#f1cb72") if (i+row+col)%3==0 else Color("#53617d"))
 		draw_rect(Rect2(0,535,1280,185),Color("#171923"))
 		draw_line(Vector2(0,625),Vector2(1280,625),Color("#f0c95a"),4.0)
 		for i in 18:
