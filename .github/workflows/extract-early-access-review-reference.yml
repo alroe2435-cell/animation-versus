@@ -1,0 +1,55 @@
+name: Audit Early Access Review References
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/extract-early-access-review-reference.yml"
+      - "docs/early-access-review-reference.md"
+permissions:
+  contents: read
+concurrency:
+  group: animation-versus-early-access-review-audit
+  cancel-in-progress: false
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg and yt-dlp
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade yt-dlp
+      - name: Download early-access review videos for private analysis artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/reviews output/early-access-review
+          yt-dlp --no-playlist --write-info-json --write-thumbnail --format "bv*+ba/b" --merge-output-format mp4 --output "work/reviews/%(id)s.%(ext)s" "https://www.youtube.com/watch?v=qj6zFQbTg60" "https://www.youtube.com/watch?v=OkUEoD6ueJ8" "https://www.youtube.com/watch?v=BjeEtX2I93g"
+          for f in work/reviews/*.mp4; do
+            id="$(basename "$f" .mp4)"
+            mkdir -p "output/early-access-review/$id/frames" "output/early-access-review/$id/audio"
+            ffprobe -v error -show_streams -show_format -of json "$f" > "output/early-access-review/$id/metadata.json"
+            sha256sum "$f" > "output/early-access-review/$id/source-sha256.txt"
+            ffmpeg -hide_banner -loglevel error -i "$f" -vf "fps=1,scale=960:-1" -q:v 3 -frames:v 1800 "output/early-access-review/$id/frames/frame_%05d.jpg"
+            ffmpeg -hide_banner -loglevel error -i "$f" -vn -ac 2 -ar 48000 -b:a 192k "output/early-access-review/$id/audio/review-mix-reference.mp3"
+            ffmpeg -hide_banner -loglevel error -pattern_type glob -i "output/early-access-review/$id/frames/*.jpg" -vf "scale=320:-1,tile=4x4" -frames:v 1 "output/early-access-review/$id/contact-sheet.jpg"
+            test -s "output/early-access-review/$id/contact-sheet.jpg"
+          done
+      - name: Record review-source limitations
+        run: |
+          cat > output/early-access-review/README.txt <<'EOF'
+          Reference-only analysis material.
+          Audio tracks are mixed review recordings and may contain reviewer voice, commentary, editorial music and outro music.
+          Do not package these tracks or extracted video frames into the game.
+          Identify game-only audio by timestamp and confidence; use verified original source files or rights-holder permission for shipped audio.
+          Keep this 2025 early-access material separate from later 2026 Steam builds.
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Animation-VERSUS-Early-Access-Review-Audit
+          path: output/early-access-review/
+          if-no-files-found: error
+          retention-days: 30
