@@ -121,14 +121,9 @@ jobs:
             adb logcat -d > build/emulator-logcat.txt
             adb shell screencap -p /sdcard/animation-versus.png
             adb pull /sdcard/animation-versus.png build/emulator-screenshot.png
-            if ! adb shell pidof org.alroe.animationversus >/dev/null; then
-              echo "Animation VERSUS process exited during startup."
-              exit 1
-            fi
-            if grep -E "FATAL EXCEPTION|Fatal signal|SCRIPT ERROR" build/emulator-logcat.txt; then
-              echo "Android emulator reported a fatal startup error."
-              exit 1
-            fi
+            adb shell pidof org.alroe.animationversus > build/emulator-process.txt
+            test -s build/emulator-process.txt
+            ! grep -Eq "FATAL EXCEPTION|Fatal signal|SCRIPT ERROR" build/emulator-logcat.txt
             echo "Android emulator startup smoke test passed."
 
       - name: Upload emulator startup evidence
@@ -139,6 +134,7 @@ jobs:
           path: |
             build/emulator-screenshot.png
             build/emulator-logcat.txt
+            build/emulator-process.txt
           if-no-files-found: ignore
           retention-days: 7
 
