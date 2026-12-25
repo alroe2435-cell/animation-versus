@@ -1,6 +1,13 @@
 extends Node2D
 
 const FLOOR_Y := 590.0
+const PLATFORMS := [
+	Rect2(270.0, 338.0, 740.0, 14.0),
+	Rect2(316.0, 166.0, 112.0, 12.0),
+	Rect2(964.0, 166.0, 112.0, 12.0),
+	Rect2(316.0, 488.0, 112.0, 12.0),
+	Rect2(964.0, 488.0, 112.0, 12.0)
+]
 const GRAVITY := 1900.0
 const MOVE_SPEED := 430.0
 const JUMP_SPEED := -790.0
@@ -270,15 +277,25 @@ func _update_fighter(f: Dictionary, delta: float) -> void:
 			f.grounded = false
 		if Input.is_key_pressed(attack) or (p1 and touch_attack):
 			_try_attack(f)
+	var previous_y: float = f.y
 	f.x += f.vx * delta
 	f.y += f.vy * delta
 	f.vy += GRAVITY * delta
+	f.grounded = false
+	# One-way platform collision: fighters can jump up through a platform,
+	# then land on its top while descending, matching the multi-level arena.
+	if f.vy >= 0.0:
+		for platform in PLATFORMS:
+			var overlaps_x: bool = f.x + 26.0 >= platform.position.x and f.x - 26.0 <= platform.end.x
+			if overlaps_x and previous_y <= platform.position.y and f.y >= platform.position.y:
+				f.y = platform.position.y
+				f.vy = 0.0
+				f.grounded = true
+				break
 	if f.y >= FLOOR_Y:
 		f.y = FLOOR_Y
 		f.vy = 0.0
 		f.grounded = true
-	else:
-		f.grounded = false
 	f.x = clampf(f.x, 75.0, 1205.0)
 	f.cooldown = maxf(0.0, f.cooldown - delta)
 	f.attack = maxf(0.0, f.attack - delta)
