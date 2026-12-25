@@ -35,6 +35,10 @@ var elapsed := 0.0
 var particles: Array[Dictionary] = []
 var menu_layer: Control
 var fight_layer: Control
+var hud_layer: Control
+var pause_overlay: Label
+var back_button: Button
+var pause_button: Button
 var roster_grid: GridContainer
 var health_one: ProgressBar
 var health_two: ProgressBar
@@ -60,6 +64,7 @@ func _build_ui() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(root)
 	var hud := HBoxContainer.new()
+	hud_layer = hud
 	hud.anchor_left = 0.02
 	hud.anchor_right = 0.98
 	hud.anchor_top = 0.02
@@ -78,6 +83,16 @@ func _build_ui() -> void:
 	fight_layer = Control.new()
 	fight_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(fight_layer)
+	pause_overlay = Label.new()
+	pause_overlay.text = "PAUSED"
+	pause_overlay.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_overlay.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	pause_overlay.position = Vector2(-180, -44)
+	pause_overlay.size = Vector2(360, 88)
+	pause_overlay.add_theme_font_size_override("font_size", 52)
+	pause_overlay.visible = false
+	root.add_child(pause_overlay)
 	var touch_row := HBoxContainer.new()
 	touch_row.anchor_left = 0.02
 	touch_row.anchor_right = 0.98
@@ -137,15 +152,16 @@ func _build_ui() -> void:
 	start.custom_minimum_size.y = 52
 	start.pressed.connect(_start_fight)
 	box.add_child(start)
-	var back := Button.new()
-	back.text = "FIGHTER SELECT"
+	back_button = Button.new()
+	back_button.text = "FIGHTER SELECT"
 	back.anchor_left = 0.02
 	back.anchor_top = 0.14
 	back.offset_right = 200
 	back.offset_bottom = 46
-	back.pressed.connect(_show_menu)
-	root.add_child(back)
+	back_button.pressed.connect(_show_menu)
+	root.add_child(back_button)
 	var pause := Button.new()
+	pause_button = pause
 	pause.text = "PAUSE / RESUME"
 	pause.anchor_left = 0.82
 	pause.anchor_top = 0.14
@@ -205,6 +221,10 @@ func _show_menu() -> void:
 	menu_layer.visible = true
 	fight_layer.visible = false
 	status_label.text = ""
+	hud_layer.visible = false
+	back_button.visible = false
+	pause_button.visible = false
+	pause_overlay.visible = false
 	_refresh_roster()
 
 func _start_fight() -> void:
@@ -218,6 +238,10 @@ func _start_fight() -> void:
 	game_state = "fight"
 	menu_layer.visible = false
 	fight_layer.visible = true
+	hud_layer.visible = true
+	back_button.visible = true
+	pause_button.visible = true
+	pause_overlay.visible = false
 	status_label.text = ""
 
 func _create_fighter(index: int, x: float, facing: int, player: int) -> Dictionary:
@@ -251,6 +275,10 @@ func _physics_process(delta: float) -> void:
 		status_label.text = (FIGHTERS[fighters[0].index].name if fighters[1].hp <= 0.0 else FIGHTERS[fighters[1].index].name) + " WINS — PRESS START TO REMATCH"
 		menu_layer.visible = true
 		fight_layer.visible = false
+		hud_layer.visible = false
+		back_button.visible = false
+		pause_button.visible = false
+		pause_overlay.visible = false
 	queue_redraw()
 
 func _update_fighter(f: Dictionary, delta: float) -> void:
@@ -320,6 +348,9 @@ func _update_cpu(cpu: Dictionary, delta: float) -> void:
 		else:
 			cpu.vx = 0.0
 			_try_attack(cpu)
+		if target.y < cpu.y - 72.0 and cpu.grounded:
+			cpu.vy = JUMP_SPEED
+			cpu.grounded = false
 	_update_fighter(cpu, delta)
 
 func _try_attack(f: Dictionary) -> void:
@@ -371,8 +402,10 @@ func _touch_release(control: String) -> void:
 func _toggle_pause() -> void:
 	if game_state == "fight":
 		game_state = "paused"
+		pause_overlay.visible = true
 	elif game_state == "paused":
 		game_state = "fight"
+		pause_overlay.visible = false
 
 func _draw() -> void:
 	var viewport_size := get_viewport_rect().size
