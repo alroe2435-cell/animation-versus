@@ -10,9 +10,6 @@ on:
       - "docs/**"
       - "export_presets.cfg"
       - ".github/workflows/android.yml"
-      - ".github/workflows/extract-reference-media.yml"
-      - ".github/workflows/extract-official-steam-reference.yml"
-      - ".github/workflows/pages.yml"
   workflow_dispatch:
 permissions:
   contents: read
@@ -96,11 +93,31 @@ jobs:
           profile: pixel_2
           disable-animations: true
           disable-linux-hw-accel: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 1536 -cores 2 -no-snapshot -no-snapshot-save -wipe-data
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 2048 -cores 2 -no-snapshot -no-snapshot-save
+          emulator-boot-timeout: 600
           script: |
-            adb devices
-            adb wait-for-device
-            adb shell getprop sys.boot_completed
+            set -e
+            adb start-server
+            for attempt in $(seq 1 120); do
+              state="$(adb devices | awk '$1=="emulator-5554" {print $2}')"
+              if [ "$state" = "device" ]; then
+                break
+              fi
+              if [ "$state" = "offline" ]; then
+                adb reconnect offline || true
+              fi
+              sleep 5
+            done
+            state="$(adb devices | awk '$1=="emulator-5554" {print $2}')"
+            test "$state" = "device"
+            for attempt in $(seq 1 120); do
+              boot="$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              if [ "$boot" = "1" ]; then
+                break
+              fi
+              sleep 5
+            done
+            test "$boot" = "1"
             adb install -r build/AnimationVersus-Android.apk
             adb shell monkey -p org.alroe.animationversus 1
             sleep 3
@@ -120,13 +137,12 @@ jobs:
         with:
           name: Animation-VERSUS-Emulator-Smoke-Test
           path: |
-            build/emulator-screenshot.png
             build/emulator-logcat.txt
+            build/emulator-screenshot.png
             build/emulator-process.txt
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 14
       - name: Verify ARMv7 and ARM64 native libraries
-        if: always()
         run: |
           unzip -l build/AnimationVersus-Android.apk | grep -q "lib/armeabi-v7a/"
           unzip -l build/AnimationVersus-Android.apk | grep -q "lib/arm64-v8a/"
@@ -134,7 +150,6 @@ jobs:
           echo "ARMv7, ARM64, and x86_64 ABIs are present in the APK."
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs build/AnimationVersus-Android.apk
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: Animation-VERSUS-Android-ARMv7-ARM64
           path: build/AnimationVersus-Android.apk
