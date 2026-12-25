@@ -1,0 +1,81 @@
+name: Extract Official Steam Reference Media
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/extract-official-steam-reference.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: animation-versus-steam-reference
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Download publicly hosted official Steam trailers
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p output/steam-reference/gameplay-trailer-1/frames output/steam-reference/gameplay-trailer-1/audio
+          mkdir -p output/steam-reference/teaser/frames output/steam-reference/teaser/audio
+          ffmpeg -hide_banner -loglevel error -i \
+            "https://video.fastly.steamstatic.com/store_trailers/4624180/737586928/6052410772f25c60dfdbb426495673425e5038fa/1781225613/hls_264_master.m3u8" \
+            -c copy -movflags +faststart -y /tmp/steam-gameplay-trailer.mp4
+          ffmpeg -hide_banner -loglevel error -i \
+            "https://video.fastly.steamstatic.com/store_trailers/4624180/239821567/0a3e9f30d585936f7ab5412544556661fccd8072/1781114101/hls_264_master.m3u8" \
+            -c copy -movflags +faststart -y /tmp/steam-teaser.mp4
+          test -s /tmp/steam-gameplay-trailer.mp4
+          test -s /tmp/steam-teaser.mp4
+          ffprobe -v error -show_streams -show_format -of json /tmp/steam-gameplay-trailer.mp4 > output/steam-reference/gameplay-trailer-1/metadata.json
+          ffprobe -v error -show_streams -show_format -of json /tmp/steam-teaser.mp4 > output/steam-reference/teaser/metadata.json
+          sha256sum /tmp/steam-gameplay-trailer.mp4 > output/steam-reference/gameplay-trailer-1/source-sha256.txt
+          sha256sum /tmp/steam-teaser.mp4 > output/steam-reference/teaser/source-sha256.txt
+      - name: Extract timecoded full-resolution frames and audio review tracks
+        shell: bash
+        run: |
+          set -euo pipefail
+          for item in "gameplay-trailer-1:/tmp/steam-gameplay-trailer.mp4" "teaser:/tmp/steam-teaser.mp4"; do
+            name="${item%%:*}"
+            file="${item#*:}"
+            base="output/steam-reference/$name"
+            duration=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$file")
+            echo "$name duration_seconds=$duration"
+            ffmpeg -hide_banner -loglevel error -i "$file" -vf "fps=1" -q:v 2 "$base/frames/frame_%05d.jpg"
+            if ffprobe -v error -select_streams a:0 -show_entries stream=index -of csv=p=0 "$file" | grep -q .; then
+              ffmpeg -hide_banner -loglevel error -i "$file" -vn -ac 2 -ar 48000 -b:a 192k "$base/audio/audio-review.mp3"
+            else
+              echo "No audio stream in $name; audio review skipped."
+            fi
+            ffmpeg -hide_banner -loglevel error -pattern_type glob -i "$base/frames/*.jpg" -vf "scale=320:-1,tile=4x4" -frames:v 1 "$base/contact-sheet.jpg"
+            test -s "$base/contact-sheet.jpg"
+          done
+      - name: Record source provenance
+        run: |
+          cat > output/steam-reference/SOURCES.txt <<'EOF'
+          Official Steam store page: https://store.steampowered.com/app/4624180/Animation_VERSUS/
+          SteamDB metadata page: https://steamdb.info/app/4624180/
+          Gameplay Trailer 1 (public Steam CDN HLS trailer):
+          https://video.fastly.steamstatic.com/store_trailers/4624180/737586928/6052410772f25c60dfdbb426495673425e5038fa/1781225613/hls_264_master.m3u8
+          Animation VERSUS Teaser (public Steam CDN microtrailer):
+          https://video.fastly.steamstatic.com/store_trailers/4624180/239821567/0a3e9f30d585936f7ab5412544556661fccd8072/1781114101/hls_264_master.m3u8
+          These are later public Steam promotional references, not assumed to be the same build shown in the 2025 source video.
+          EOF
+      - name: Upload extracted official reference material
+        uses: actions/upload-artifact@v4
+        with:
+          name: animation-versus-official-steam-reference
+          path: output/steam-reference/
+          if-no-files-found: error
+          retention-days: 30

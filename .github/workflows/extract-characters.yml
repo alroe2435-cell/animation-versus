@@ -1,0 +1,100 @@
+name: Extract Actual Animation VERSUS Characters
+# Character-only cutouts; preserve complete connected player-color silhouettes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_seconds:
+        description: "Start time in seconds (use 0 for the beginning)"
+        required: true
+        default: "0"
+        type: string
+      end_seconds:
+        description: "End time in seconds (1204 is the end of the reference)"
+        required: true
+        default: "1204"
+        type: string
+      sample_fps:
+        description: "Frames per second; use 8-12 for focused animation sequences"
+        required: true
+        default: "1"
+        type: choice
+        options: ["1", "2", "4", "8", "12"]
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/extract-characters.yml"
+      - "tools/reference_analysis/extract_stick_figures.py"
+      - "tools/reference_analysis/catalog_reference_assets.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: animation-versus-character-extraction
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg and image tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install opencv-python-headless pillow numpy
+      - name: Download complete original reference
+        env:
+          VIDEO_URL: https://github.com/alroe2435-cell/animation-versus/releases/download/Fun/Our.NEW.GAME.EXCLUSIVE.FIRST.LOOK.Animation.VERSUS.13kxMqp9PTg.webm
+        run: |
+          mkdir -p work/reference output/frames
+          curl --fail --location --retry 5 --retry-all-errors --connect-timeout 30 "$VIDEO_URL" -o work/reference/reference.webm
+          test -s work/reference/reference.webm
+          ffprobe -v error -show_entries format=duration,size:stream=width,height,r_frame_rate -of json work/reference/reference.webm > output/source-metadata.json
+          sha256sum work/reference/reference.webm > output/source-sha256.txt
+      - name: Sample selected reference time range
+        env:
+          SAMPLE_FPS: ${{ inputs.sample_fps || '1' }}
+          START_SECONDS: ${{ inputs.start_seconds || '0' }}
+          END_SECONDS: ${{ inputs.end_seconds || '1204' }}
+        run: |
+          python - <<'PY'
+          import os
+          start = float(os.environ["START_SECONDS"])
+          end = float(os.environ["END_SECONDS"])
+          if start < 0 or end <= start or end > 1205:
+              raise SystemExit("Invalid time range: require 0 <= start < end <= 1205 seconds")
+          print(f"Sampling {start:.2f}s to {end:.2f}s at {os.environ['SAMPLE_FPS']} fps")
+          PY
+          DURATION=$(python -c 'import os; print(float(os.environ["END_SECONDS"])-float(os.environ["START_SECONDS"]))')
+          ffmpeg -hide_banner -loglevel error -ss "$START_SECONDS" -i work/reference/reference.webm -t "$DURATION" -vf "fps=${SAMPLE_FPS}" output/frames/frame_%05d.png
+          echo "Sampled frames: $(find output/frames -name 'frame_*.png' | wc -l)"
+      - name: Catalog full frames, HUD and background references
+        env:
+          SAMPLE_FPS: ${{ inputs.sample_fps || '1' }}
+          START_SECONDS: ${{ inputs.start_seconds || '0' }}
+        run: python tools/reference_analysis/catalog_reference_assets.py
+      - name: Extract colored character silhouettes only
+        env:
+          SAMPLE_FPS: ${{ inputs.sample_fps || '1' }}
+          START_SECONDS: ${{ inputs.start_seconds || '0' }}
+        run: python tools/reference_analysis/extract_stick_figures.py
+      - name: Upload transparent character candidates and review sheets
+        uses: actions/upload-artifact@v4
+        with:
+          name: animation-versus-character-cutouts
+          path: |
+            output/characters/
+            output/character-candidates.csv
+            output/character-extraction-summary.json
+            output/character-review-*.jpg
+            output/full-frame-review-*.jpg
+            output/top-hud-review-*.jpg
+            output/bottom-hud-review-*.jpg
+            output/source-metadata.json
+            output/source-sha256.txt
+          if-no-files-found: error
+          retention-days: 14
