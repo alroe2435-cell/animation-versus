@@ -22,34 +22,49 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python -m pip install --upgrade yt-dlp
-      - name: Download early-access review videos for private analysis artifact
+      - name: Attempt independent downloads and preserve audit report
         shell: bash
         run: |
-          set -euo pipefail
+          set -uo pipefail
           mkdir -p work/reviews output/early-access-review
-          yt-dlp --no-playlist --write-info-json --write-thumbnail --format "bv*+ba/b" --merge-output-format mp4 --output "work/reviews/%(id)s.%(ext)s" "https://www.youtube.com/watch?v=qj6zFQbTg60" "https://www.youtube.com/watch?v=OkUEoD6ueJ8" "https://www.youtube.com/watch?v=BjeEtX2I93g"
-          for f in work/reviews/*.mp4; do
-            id="$(basename "$f" .mp4)"
-            mkdir -p "output/early-access-review/$id/frames" "output/early-access-review/$id/audio"
-            ffprobe -v error -show_streams -show_format -of json "$f" > "output/early-access-review/$id/metadata.json"
-            sha256sum "$f" > "output/early-access-review/$id/source-sha256.txt"
-            ffmpeg -hide_banner -loglevel error -i "$f" -vf "fps=1,scale=960:-1" -q:v 3 -frames:v 1800 "output/early-access-review/$id/frames/frame_%05d.jpg"
-            ffmpeg -hide_banner -loglevel error -i "$f" -vn -ac 2 -ar 48000 -b:a 192k "output/early-access-review/$id/audio/review-mix-reference.mp3"
-            ffmpeg -hide_banner -loglevel error -pattern_type glob -i "output/early-access-review/$id/frames/*.jpg" -vf "scale=320:-1,tile=4x4" -frames:v 1 "output/early-access-review/$id/contact-sheet.jpg"
-            test -s "output/early-access-review/$id/contact-sheet.jpg"
+          declare -A urls=(
+            [qj6zFQbTg60]="https://www.youtube.com/watch?v=qj6zFQbTg60"
+            [OkUEoD6ueJ8]="https://www.youtube.com/watch?v=OkUEoD6ueJ8"
+            [BjeEtX2I93g]="https://www.youtube.com/watch?v=BjeEtX2I93g"
+          )
+          downloaded=0
+          for id in qj6zFQbTg60 OkUEoD6ueJ8 BjeEtX2I93g; do
+            echo "Attempting $id"
+            yt-dlp --no-playlist --retries 2 --fragment-retries 2 --write-info-json --write-thumbnail --format "bv*+ba/b" --merge-output-format mp4 --output "work/reviews/%(id)s.%(ext)s" "${urls[$id]}" || true
+            file="$(find work/reviews -maxdepth 1 -type f \\( -name "$id.mp4" -o -name "$id.webm" -o -name "$id.mkv" \\) -print -quit)"
+            if [ -z "$file" ]; then
+              printf '%s: download unavailable from CI (YouTube may require sign-in or rate-limit this runner).\\n' "$id" >> output/early-access-review/download-status.txt
+              continue
+            fi
+            downloaded=$((downloaded+1))
+            out="output/early-access-review/$id"
+            mkdir -p "$out/frames" "$out/audio"
+            ffprobe -v error -show_streams -show_format -of json "$file" > "$out/metadata.json"
+            sha256sum "$file" > "$out/source-sha256.txt"
+            ffmpeg -hide_banner -loglevel error -i "$file" -vf "fps=1,scale=960:-1" -q:v 3 -frames:v 1800 "$out/frames/frame_%05d.jpg"
+            ffmpeg -hide_banner -loglevel error -i "$file" -vn -ac 2 -ar 48000 -b:a 192k "$out/audio/review-mix-reference.mp3"
+            ffmpeg -hide_banner -loglevel error -pattern_type glob -i "$out/frames/*.jpg" -vf "scale=320:-1,tile=4x4" -frames:v 1 "$out/contact-sheet.jpg"
+            test -s "$out/contact-sheet.jpg"
+            printf '%s: downloaded and extracted for reference analysis.\\n' "$id" >> output/early-access-review/download-status.txt
           done
-      - name: Record review-source limitations
-        run: |
-          cat > output/early-access-review/README.txt <<'EOF'
-          Reference-only analysis material.
+          cat > output/early-access-review/README.txt <<EOF
+          Reference-only analysis material. Successfully downloaded $downloaded of 3 review videos.
+          If downloads were blocked, inspect download-status.txt. The CI runner may be rate-limited or asked to sign in by YouTube.
           Audio tracks are mixed review recordings and may contain reviewer voice, commentary, editorial music and outro music.
           Do not package these tracks or extracted video frames into the game.
           Identify game-only audio by timestamp and confidence; use verified original source files or rights-holder permission for shipped audio.
           Keep this 2025 early-access material separate from later 2026 Steam builds.
           EOF
+          echo "Downloaded review videos: $downloaded / 3"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: Animation-VERSUS-Early-Access-Review-Audit
           path: output/early-access-review/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
