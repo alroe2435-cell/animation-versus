@@ -1,5 +1,4 @@
 name: Analyze Animation VERSUS Reference Video
-
 on:
   workflow_dispatch:
     inputs:
@@ -12,44 +11,39 @@ on:
       max_frames:
         description: "Maximum frames to process"
         required: true
-        default: "180"
+        default: "1300"
         type: choice
-        options: ["60", "180", "300"]
+        options: ["300", "600", "1300", "2600"]
       remove_background:
-        description: "Run CPU background removal on sampled frames"
+        description: "Run CPU background removal on sampled frames (slow; review only)"
         required: true
-        default: true
+        default: false
         type: boolean
   push:
     branches: [main]
     paths:
       - ".github/workflows/analyze-reference.yml"
       - "tools/reference_analysis/**"
-
 permissions:
   contents: read
-
 concurrency:
   group: reference-video-analysis
   cancel-in-progress: false
-
 jobs:
   analyze:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
-
       - name: Install FFmpeg and Python
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python -m pip install --upgrade pip
           python -m pip install opencv-python-headless pillow numpy
-          if [ "${{ inputs.remove_background || 'true' }}" = "true" ]; then
+          if [ "${{ inputs.remove_background }}" = "true" ]; then
             python -m pip install "rembg[cpu]"
           fi
-
       - name: Download the full reference video from the Fun release
         env:
           VIDEO_URL: https://github.com/alroe2435-cell/animation-versus/releases/download/Fun/Our.NEW.GAME.EXCLUSIVE.FIRST.LOOK.Animation.VERSUS.13kxMqp9PTg.webm
@@ -60,21 +54,27 @@ jobs:
           sha256sum work/reference/reference.webm | tee output/source-sha256.txt
           ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of json work/reference/reference.webm > output/video-metadata.json
           cat output/video-metadata.json
-
-      - name: Analyze frames with FFmpeg and OpenCV
+      - name: Analyze the complete reference with timecoded contact sheets
         env:
           SAMPLE_FPS: ${{ inputs.sample_fps || '1' }}
-          MAX_FRAMES: ${{ inputs.max_frames || '180' }}
-          REMOVE_BACKGROUND: ${{ github.event_name != 'workflow_dispatch' || inputs.remove_background }}
+          MAX_FRAMES: ${{ inputs.max_frames || '1300' }}
+          START_SECONDS: "0"
+          SHEET_SECONDS: "60"
+          REMOVE_BACKGROUND: ${{ inputs.remove_background || 'false' }}
         run: |
           mkdir -p output/frames output/transparent
           ffmpeg -hide_banner -loglevel error -i work/reference/reference.webm -vf "fps=${SAMPLE_FPS}" -frames:v "${MAX_FRAMES}" output/frames/frame_%05d.png
           python tools/reference_analysis/analyze_frames.py
-
-      - name: Upload analysis results
+      - name: Upload full-video reference audit
         uses: actions/upload-artifact@v4
         with:
-          name: animation-versus-reference-analysis
-          path: output/
+          name: animation-versus-full-video-audit
+          path: |
+            output/source-sha256.txt
+            output/video-metadata.json
+            output/frame-analysis.csv
+            output/analysis-summary.json
+            output/full-video-overview.jpg
+            output/minute-contact-sheets/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30

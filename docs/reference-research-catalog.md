@@ -1,77 +1,48 @@
 # Animation VERSUS — Reference Research Catalog
 
-Purpose: keep evidence for the recreation separate from assumptions. The 2025 reveal build and later public Steam-era material are different snapshots; do not merge them into one imagined version.
+Purpose: preserve evidence for the 2025 demo separately from later builds and keep every reconstructed feature traceable to a timecoded source.
 
-## Reference identity and version separation
+## Reference identity
+- Primary target (R-001): 2025 reveal/demo, https://youtu.be/13kxMqp9PTg
+- Original release media: https://github.com/alroe2435-cell/animation-versus/releases/download/Fun/Our.NEW.GAME.EXCLUSIVE.FIRST.LOOK.Animation.VERSUS.13kxMqp9PTg.webm
+- Independent 2025 coverage (R-002): https://www.fgcast.com/2025/03/animationversuslaunches/
+- July 2025 developer build (R-003): https://www.youtube.com/watch?v=VxV36lfMB_8
+- April 2025 roster reference (R-004): https://www.youtube.com/watch?v=8sQG_zRjntc
+- Later 2026 Steam snapshot (R-005): https://store.steampowered.com/app/4624180/Animation_VERSUS/
+- Later 2026 character showcase (R-006): https://www.youtube.com/watch?v=at9QPDOKMjk
+- Developer interview (R-007): https://www.youtube.com/watch?v=8ubj6D7HOPk
+- Kickstarter (R-008): https://www.kickstarter.com/projects/animationversus/animation-versus
+- Lead developer portfolio (R-009): https://bymuno.com/
 
-| ID | Snapshot | Source | Use |
-|---|---|---|---|
-| R-001 | March 2025 reveal build | https://youtu.be/13kxMqp9PTg | Primary target for the existing recreation. Preserve its menu, HUD, stages, proportions, and match flow as a distinct snapshot. |
-| R-002 | March 2025 public demo coverage | https://www.fgcast.com/2025/03/animationversuslaunches/ | Independent gameplay coverage and additional demo footage. Recorded March 25, 2025; published March 26, 2025. |
-| R-003 | July 2025 Open Sauce developer build | https://www.youtube.com/watch?v=VxV36lfMB_8 | Later development snapshot; useful for controls, movement, combat and developer-build changes. |
-| R-004 | April 2025 roster reveal | https://www.youtube.com/watch?v=8sQG_zRjntc | Character roster and identity reference; not proof that every character appeared in R-001. |
-| R-005 | June 2026 official Steam gameplay trailer | https://store.steampowered.com/app/4624180/Animation_VERSUS/ | Later public Steam snapshot. SteamDB records the official trailer and public CDN media. |
-| R-006 | June 2026 official teaser | https://store.steampowered.com/app/4624180/Animation_VERSUS/ | Later promotional visual reference; keep separate from R-001. |
-| R-007 | June 2026 The Dark Lord showcase | https://www.youtube.com/watch?v=at9QPDOKMjk | Later character/moveset reference. |
-| R-008 | February 2026 lead developer interview | https://www.youtube.com/watch?v=8ubj6D7HOPk | Developer statements about character creation and development process. |
-| R-009 | Official Steam product description | https://store.steampowered.com/app/4624180/Animation_VERSUS/ | Confirms advertised game modes and high-level feature targets; does not prove they existed in the 2025 reveal build. |
-| R-010 | Kickstarter campaign and updates | https://www.kickstarter.com/projects/animationversus/animation-versus | Official project updates and development timeline. |
-| R-011 | Lead developer portfolio | https://bymuno.com/ | Public art, pixel-art, animation and UI portfolio; process reference, not a source of game assets. |
-
-## Related public work by the lead developer
-
-Muno's Rivals of Aether Yellow workshop item:
-- https://steamcommunity.com/sharedfiles/filedetails/?id=3080756517
-- Public page describes Yellow from Animator vs. Animation and a moveset based on Animation vs. Minecraft.
-- The page reports an 11.652 MB workshop item and credits Muno.
-- This is a predecessor/related mod, not the Animation VERSUS game itself. Do not substitute its assets or mechanics for R-001 without direct visual confirmation and appropriate permissions.
-
-Public Chosen One Rivals workshop reference:
-- https://steamcommunity.com/sharedfiles/filedetails/?id=3415083175
-- Describes a fire stance, hover movement, thundercloud stage control and lightning attacks.
-- Created by RuberCuber, not the Animation VERSUS developer. Treat as a community reference only, never as official game content.
-
-## Existing repository-owned reference extraction
-
-- Original 2025 video source: https://github.com/alroe2435-cell/animation-versus/releases/download/Fun/Our.NEW.GAME.EXCLUSIVE.FIRST.LOOK.Animation.VERSUS.13kxMqp9PTg.webm
-- Existing extraction workflow: `.github/workflows/extract-reference-media.yml`
-- Official Steam extraction workflow: `.github/workflows/extract-official-steam-reference.yml`
-- Artifacts are temporary research outputs. Keep source URLs, extraction settings, metadata and SHA-256 records with each analysis.
-- Do not commit extracted copyrighted video/audio or claim they are redistributable game assets.
+The 2025 demo is the target. Do not import 2026 Steam features into the 2025 reconstruction unless the user explicitly changes the target. Community mods and workshop characters are not official Animation VERSUS source assets.
 
 ## Evidence rules
+1. Record source ID, timestamp, screenshot/frame filename and build snapshot for every confirmed visual or mechanic.
+2. Mark each observation confirmed, probable or unknown.
+3. A screenshot cannot establish a complete animation cycle, frame data, hitboxes or unseen UI.
+4. Do not ship automatically segmented character cutouts without manual review against their source frames.
+5. Keep original footage, webcam/commentary overlays and licensed music separate from game assets.
+6. Never call extracted footage redistributable game assets; preserve provenance and hashes.
 
-1. Every visual/mechanical claim must identify a source ID and timestamp/frame.
-2. Record which build/version a detail belongs to.
-3. Mark evidence as confirmed, probable, or unknown.
-4. Do not infer unseen menu pages, full animation cycles, hitboxes, frame data, or soundtrack ownership from a single screenshot.
-5. Raw frames remain alongside any segmentation/cutout; automated background removal is provisional.
-6. Music in creator videos may include commentary, edits, licensed library tracks or promotional music. Do not label it in-game music until verified.
-7. Public screenshots and footage are references, not permission to redistribute original game assets.
+## Existing extraction pipeline
+- The reference analysis workflow downloads the full 20:04 video, hashes it, samples up to 1300 frames at 1 fps and creates minute-by-minute contact sheets plus a timecoded CSV.
+- The reference media workflow extracts selected full-resolution frame/audio ranges.
+- The character extraction workflow produces provisional character candidates and review sheets only.
+- The Steam extraction workflow is a separate later-build source and must not be mixed with R-001.
 
-## Current unresolved questions
+## Current implementation status (2026-12-25)
+- Godot 4.4.1, one Node2D scene and GDScript-created UI/gameplay.
+- 11 supplied character WebP illustrations are static images, not original animation atlases.
+- Current playable foundation includes local/CPU fighting, a placeholder multi-level arena, basic health/timer HUD, keyboard/touch controls and rudimentary attacks.
+- Still missing verified source-derived character animation cycles, authentic 2025 stage art, complete menu/settings, original effects/audio, exact move data and full match rules. This is not yet a faithful full recreation.
+- Web deployment succeeded at commit 64cfc7ebed712d9723f4cb0aa133efa046c17311.
+- Android GDScript validation, APK export, ABI packaging and APK signature verification succeeded at that commit. Emulator smoke test failed before running its script: API 35 emulator stayed offline and its ADB transport disconnected. This is an emulator boot/infrastructure failure, not evidence of a game crash. The APK artifact was uploaded.
 
-- Whether the March 2025 demo/build is publicly downloadable anywhere.
-- Whether the original pre-production game mod that led to the official project was the same build shown in R-001.
-- Full list of stages and menus in the March 2025 build.
-- Which soundtrack cues and sound effects are actually in-game.
-- Exact character animation frame data, hitboxes, physics and match rules for R-001.
-
-## Reconstruction status (2026-12-24)
-
-- Engine: Godot 4.4.1; current scene is a single `Node2D` with UI/gameplay created in `scripts/main.gd`.
-- Current playable scope is a basic local/CPU fighting prototype with 11 static WebP character images, a placeholder arena, health bars, a timer, touch buttons and keyboard input.
-- This is not yet a faithful recreation of the 2025 demo: no verified source-derived animation sprite sheets, stage art, full menu/settings flow, original VFX/audio, or complete combat/mode implementation have been integrated.
-- Latest known Browser Pages deployment succeeded on commit `79efea3a6be3d2b3729b2d50ba454344dab1e33e`.
-- Android APK export, GDScript validation, ABI checks and APK signing succeeded on the same commit, but the emulator smoke test failed before connecting to `emulator-5554` (`device not found` / emulator boot timeout). This is an emulator infrastructure failure, not proof of an app crash. APK artifact was uploaded by that run.
-- A follow-up Android workflow change on `main` enables software rendering and explicit low-resource emulator options to address emulator startup. Its result must be checked before treating Android testing as green.
-
-## Required implementation milestones
-
-1. Replace placeholder arena geometry with source-matched stage artwork built from reviewed, version-tagged reference frames; remove any streamer/webcam overlays.
-2. Build actual per-character animation frame sets from verified source material. Never ship automated segmentation candidates without manual review.
-3. Implement animation state machines (idle, run, jump, fall, attack, hit, KO, victory) and per-character move data.
-4. Reconstruct the target build's menu, fighter selection, match HUD, round/result flow and settings from timestamped evidence.
-5. Add verified sound effects/music only when their in-game provenance and usage rights are established.
-6. Add repeatable gameplay tests for movement, collision, attack cooldown, hit registration, KO, pause/resume, rematch, touch input and different aspect ratios.
-7. Publish Web and Android from the same `main` commit; verify a browser session and a real emulator/device session before calling a release playable.
+## Completion gates
+1. Review the entire 2025 video timeline, including all minute sheets, not just the opening minutes.
+2. Manually approve source-derived character animation frames and separate HUD/stage layers from overlays.
+3. Reconstruct character state machines and moves from confirmed reference sequences.
+4. Rebuild the 2025 stage, roster/menu, HUD, round/results and settings using measured frame references.
+5. Verify attack timing, hitboxes, movement, collisions, KO, round flow, rematch, pause/resume and touch controls.
+6. Add only verified in-game sound and effects with clear provenance.
+7. Publish Web and Android from the same main commit and verify browser plus emulator/device gameplay before calling the project complete.

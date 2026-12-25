@@ -1,5 +1,4 @@
 name: Build Android APK (ARMv7 + ARM64)
-
 on:
   push:
     branches: [main]
@@ -15,25 +14,19 @@ on:
       - ".github/workflows/extract-official-steam-reference.yml"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: ubuntu-24.04
     env:
-      # android-emulator-runner disables KVM with -accel off on hosted Linux.
-      # Current emulator builds require explicit opt-in to QEMU TCG in that mode.
       ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Install Android command-line tools
         run: |
           mkdir -p "$HOME/android-sdk/cmdline-tools"
@@ -44,12 +37,10 @@ jobs:
           echo "ANDROID_SDK_ROOT=$HOME/android-sdk" >> "$GITHUB_ENV"
           echo "$HOME/android-sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "$HOME/android-sdk/platform-tools" >> "$GITHUB_PATH"
-
       - name: Install Android SDK and NDK
         run: |
           yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
-          sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
-
+          sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018"
       - name: Configure Godot Android SDK paths
         run: |
           mkdir -p "$HOME/.config/godot"
@@ -59,9 +50,6 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
-          echo "Configured Godot Android SDK: $ANDROID_HOME"
-          echo "Configured Godot Java SDK: $JAVA_HOME"
-
       - name: Create CI release signing key
         run: |
           keytool -genkeypair -v \
@@ -74,7 +62,6 @@ jobs:
           echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/animation-versus-release.keystore" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=animationversus" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=animation-versus-ci" >> "$GITHUB_ENV"
-
       - name: Install Godot 4.4.1 and export templates
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable" tools
@@ -84,10 +71,8 @@ jobs:
           curl -L --fail -o tools/templates.tpz "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz"
           unzip -q tools/templates.tpz -d tools/templates
           cp -R tools/templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
-
       - name: Import Godot project
         run: tools/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --import
-
       - name: Validate Godot scene and GDScript before export
         run: |
           set -o pipefail
@@ -96,7 +81,6 @@ jobs:
             echo "Godot script validation failed; refusing to package a blank-screen APK."
             exit 1
           fi
-
       - name: Export APK with both Android ABIs
         run: |
           export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
@@ -104,33 +88,32 @@ jobs:
           set -o pipefail
           tools/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path . --export-release "Android" build/AnimationVersus-Android.apk 2>&1 | tee godot-export.log
           test -s build/AnimationVersus-Android.apk
-
       - name: Smoke-test APK in Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
           arch: x86_64
           profile: pixel_2
           disable-animations: true
           disable-linux-hw-accel: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 2048 -cores 2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 1536 -cores 2 -no-snapshot -no-snapshot-save -wipe-data
           script: |
+            adb devices
+            adb wait-for-device
+            adb shell getprop sys.boot_completed
             adb install -r build/AnimationVersus-Android.apk
             adb shell monkey -p org.alroe.animationversus 1
             sleep 3
-            # Dismiss Android's first-run immersive-mode confirmation so the screenshot
-            # captures the game rather than the operating-system tutorial.
-            adb shell input tap 1255 430
+            adb shell input tap 1255 430 || true
             sleep 12
+            mkdir -p build
             adb logcat -d > build/emulator-logcat.txt
-            adb shell screencap -p /sdcard/animation-versus.png
-            adb pull /sdcard/animation-versus.png build/emulator-screenshot.png
+            adb exec-out screencap -p > build/emulator-screenshot.png
             adb shell pidof org.alroe.animationversus > build/emulator-process.txt
             test -s build/emulator-process.txt
             test -s build/emulator-screenshot.png
             ! grep -Eq "FATAL EXCEPTION|Fatal signal|SCRIPT ERROR" build/emulator-logcat.txt
             echo "Android emulator startup smoke test passed."
-
       - name: Upload emulator startup evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -142,7 +125,6 @@ jobs:
             build/emulator-process.txt
           if-no-files-found: ignore
           retention-days: 7
-
       - name: Verify ARMv7 and ARM64 native libraries
         if: always()
         run: |
@@ -150,8 +132,7 @@ jobs:
           unzip -l build/AnimationVersus-Android.apk | grep -q "lib/arm64-v8a/"
           unzip -l build/AnimationVersus-Android.apk | grep -q "lib/x86_64/"
           echo "ARMv7, ARM64, and x86_64 ABIs are present in the APK."
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs build/AnimationVersus-Android.apk
-
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs build/AnimationVersus-Android.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
