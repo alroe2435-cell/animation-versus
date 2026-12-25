@@ -154,10 +154,10 @@ func _build_ui() -> void:
 	box.add_child(start)
 	back_button = Button.new()
 	back_button.text = "FIGHTER SELECT"
-	back.anchor_left = 0.02
-	back.anchor_top = 0.14
-	back.offset_right = 200
-	back.offset_bottom = 46
+	back_button.anchor_left = 0.02
+	back_button.anchor_top = 0.14
+	back_button.offset_right = 200
+	back_button.offset_bottom = 46
 	back_button.pressed.connect(_show_menu)
 	root.add_child(back_button)
 	var pause := Button.new()
