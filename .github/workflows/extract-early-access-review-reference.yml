@@ -36,9 +36,9 @@ jobs:
           for id in qj6zFQbTg60 OkUEoD6ueJ8 BjeEtX2I93g; do
             echo "Attempting $id"
             yt-dlp --no-playlist --retries 2 --fragment-retries 2 --write-info-json --write-thumbnail --format "bv*+ba/b" --merge-output-format mp4 --output "work/reviews/%(id)s.%(ext)s" "${urls[$id]}" || true
-            file="$(find work/reviews -maxdepth 1 -type f \\( -name "$id.mp4" -o -name "$id.webm" -o -name "$id.mkv" \\) -print -quit)"
+            file="$(find work/reviews -maxdepth 1 -type f \( -name "$id.mp4" -o -name "$id.webm" -o -name "$id.mkv" \) -print -quit)"
             if [ -z "$file" ]; then
-              printf '%s: download unavailable from CI (YouTube may require sign-in or rate-limit this runner).\\n' "$id" >> output/early-access-review/download-status.txt
+              printf '%s: download unavailable from CI (YouTube may require sign-in or rate-limit this runner).\n' "$id" >> output/early-access-review/download-status.txt
               continue
             fi
             downloaded=$((downloaded+1))
@@ -50,7 +50,7 @@ jobs:
             ffmpeg -hide_banner -loglevel error -i "$file" -vn -ac 2 -ar 48000 -b:a 192k "$out/audio/review-mix-reference.mp3"
             ffmpeg -hide_banner -loglevel error -pattern_type glob -i "$out/frames/*.jpg" -vf "scale=320:-1,tile=4x4" -frames:v 1 "$out/contact-sheet.jpg"
             test -s "$out/contact-sheet.jpg"
-            printf '%s: downloaded and extracted for reference analysis.\\n' "$id" >> output/early-access-review/download-status.txt
+            printf '%s: downloaded and extracted for reference analysis.\n' "$id" >> output/early-access-review/download-status.txt
           done
           cat > output/early-access-review/README.txt <<EOF
           Reference-only analysis material. Successfully downloaded $downloaded of 3 review videos.
