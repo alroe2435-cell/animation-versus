@@ -438,16 +438,24 @@ func _create_fighter(index: int, x: float, facing: int, player: int) -> Dictiona
 		"index":index,"sprite":sprite,"x":x,"y":FLOOR_Y,"vx":0.0,"vy":0.0,
 		"facing":facing,"hp":100.0,"meter":0.0,"player":player,"grounded":true,
 		"air_jumps":1 if index == 5 else 0,"dash_left":0.0,"dash_cooldown":0.0,
-		"attack_left":0.0,"attack_cooldown":0.0,"attack_id":0,"combo":0,
+		"attack_left":0.0,"attack_cooldown":0.0,"attack_id":0,"attack_special":false,"combo":0,
 		"combo_timer":0.0,"stun":0.0,"flash":0.0,"guard":false,"guard_break":0.0,
 		"walk_phase":0.0,"anim":"idle","anim_time":0.0,"base_scale":base,
 		"last_move":0,"signature_cooldown":0.0,"node_guard":false,"air_dash_used":false
 	}
 
 func _finish_transition() -> void:
-	if game_state == "transition":
+	if game_state != "transition":
+		return
+	transition_text = ""
+	if match_winner >= 0:
+		game_state = "result"
+		menu_layer.visible = true
+		fight_layer.visible = false
+		hud_layer.visible = false
+		status_label.text = FIGHTERS[fighters[match_winner].index].name + " WINS  •  SCORE " + str(score_one) + " — " + str(score_two) + "  •  PRESS START TO REMATCH"
+	else:
 		game_state = "fight"
-		transition_text = ""
 
 func _update_fighter(f: Dictionary, delta: float) -> void:
 	var p1: bool = f.player == 1
@@ -486,6 +494,8 @@ func _update_fighter(f: Dictionary, delta: float) -> void:
 		f.vx = move_toward(f.vx,0.0,1200.0*delta)
 	elif f.dash_left > 0.0:
 		f.vx = f.facing * DASH_SPEED
+	elif is_cpu:
+		pass
 	else:
 		f.vx = direction * WALK_SPEED * (0.48 if f.guard else 1.0)
 		if direction != 0.0 and not f.guard:
@@ -564,6 +574,7 @@ func _start_attack(f: Dictionary, is_special: bool) -> void:
 	var index: int = int(f.index)
 	f.attack_id = (int(f.attack_id)+1)%10
 	f.attack_left = 0.24 if not is_special else 0.42
+	f.attack_special = is_special
 	f.attack_cooldown = 0.34 if not is_special else 0.82
 	f.last_move = f.attack_id
 	f.anim = "special" if is_special else "attack"
@@ -619,7 +630,7 @@ func _resolve_melee(attacker: Dictionary, defender: Dictionary) -> void:
 		return
 	if defender.flash>0.0:
 		return
-	var is_special: bool = attacker.anim=="special"
+	var is_special: bool = attacker.attack_special
 	var damage := 8.0 + float(attacker.combo%3)*1.5
 	if is_special:
 		damage = 13.0
@@ -646,7 +657,8 @@ func _apply_hit(attacker: Dictionary, defender: Dictionary, damage: float, knock
 		attacker.meter = minf(100.0,float(attacker.meter)+damage*0.8)
 		attacker.combo_timer = 1.0
 		attacker.combo = int(attacker.combo)+1
-	defender.hp = maxf(0.0,float(defender.hp)-actual)
+	if mode != "training":
+		defender.hp = maxf(0.0,float(defender.hp)-actual)
 	defender.flash = 0.22
 	shake = 5.0 if actual>0.0 else 1.5
 	_spawn_burst(Vector2(defender.x,defender.y-120.0),Color.WHITE if not blocked else Color("#8cecff"),12 if actual>0.0 else 5)
