@@ -12,22 +12,17 @@ const GRAVITY := 1900.0
 const MOVE_SPEED := 430.0
 const JUMP_SPEED := -790.0
 const FIGHTERS := [
-	{"name":"RED","file":"1206582.webp","color":"#f14b4b"},
-	{"name":"YELLOW","file":"1206577.webp","color":"#f3d64e"},
-	{"name":"GREEN","file":"1206578.webp","color":"#65d85c"},
-	{"name":"BLUE","file":"1206579.webp","color":"#39bfff"},
-	{"name":"PURPLE","file":"1206580.webp","color":"#b45de0"},
-	{"name":"EMBER","file":"1206581.webp","color":"#ff8a3d"},
-	{"name":"CRIMSON","file":"1206575.webp","color":"#ef4545"},
-	{"name":"OUTLINE","file":"1206583.webp","color":"#d4d8df"},
-	{"name":"KING","file":"1206584.webp","color":"#e59b36"},
-	{"name":"MAGENTA","file":"1206585.webp","color":"#e84abf"},
-	{"name":"WHITE","file":"1206586.webp","color":"#ddd8c8"}
+	{"name":"RED","file":"1206582.webp","color":"#f14b4b","style":"FAST CLOSE-RANGE"},
+	{"name":"ORANGE","file":"1206581.webp","color":"#ff8a3d","style":"ALL-ROUNDER • PENCIL TOOLS"},
+	{"name":"YELLOW","file":"1206577.webp","color":"#f3d64e","style":"LONG-RANGE ZONER"},
+	{"name":"GREEN","file":"1206578.webp","color":"#65d85c","style":"MID-RANGE • FISHING ROD"},
+	{"name":"BLUE","file":"1206579.webp","color":"#39bfff","style":"TRICKSTER • POTIONS / PORTALS"},
+	{"name":"PURPLE","file":"1206580.webp","color":"#b45de0","style":"AERIAL MOBILITY"}
 ]
 var textures: Array[Texture2D] = []
 var fighters: Array[Dictionary] = []
-var selected_one := 0
-var selected_two := 2
+var selected_one := 1
+var selected_two := 3
 var selecting_player := 1
 var mode := "cpu"
 var game_state := "menu"
@@ -130,11 +125,11 @@ func _build_ui() -> void:
 	var selection_row := HBoxContainer.new()
 	box.add_child(selection_row)
 	var select_p1 := Button.new()
-	select_p1.text = "EDIT PLAYER 1"
+	select_p1.text = "PLAYER 1  •  WASD / STICK"
 	select_p1.pressed.connect(_set_selecting_player.bind(1))
 	selection_row.add_child(select_p1)
 	var select_p2 := Button.new()
-	select_p2.text = "EDIT PLAYER 2"
+	select_p2.text = "PLAYER 2  •  ARROWS / DPAD"
 	select_p2.pressed.connect(_set_selecting_player.bind(2))
 	selection_row.add_child(select_p2)
 	roster_grid = GridContainer.new()
@@ -194,8 +189,8 @@ func _refresh_roster() -> void:
 		button.expand_icon = true
 		button.pressed.connect(_select_fighter.bind(i))
 		roster_grid.add_child(button)
-	pick_one_label.text = ("▶ " if selecting_player == 1 else "") + "PLAYER 1: " + FIGHTERS[selected_one].name
-	pick_two_label.text = ("▶ " if selecting_player == 2 else "") + "PLAYER 2: " + FIGHTERS[selected_two].name
+	pick_one_label.text = ("▶ " if selecting_player == 1 else "") + "PLAYER 1: " + FIGHTERS[selected_one].name + "  —  " + FIGHTERS[selected_one].style
+	pick_two_label.text = ("▶ " if selecting_player == 2 else "") + "PLAYER 2: " + FIGHTERS[selected_two].name + "  —  " + FIGHTERS[selected_two].style
 
 func _set_selecting_player(player: int) -> void:
 	selecting_player = clampi(player, 1, 2)
